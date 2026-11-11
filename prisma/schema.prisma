@@ -1,0 +1,78 @@
+// frontend/prisma/schema.prismaa
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id                   String       @id @default(cuid())
+  email                String       @unique
+  passwordHash         String?
+  name                 String?
+  role                 String       @default("user") // "user" | "admin"
+  provider             String       @default("local") // "local" | "google"
+  googleId             String?      @unique
+  emailVerified        Boolean      @default(false)
+  verifyToken          String?
+  verifyTokenExpiry    DateTime?
+  resetToken           String?
+  resetTokenExpiry     DateTime?
+  createdAt            DateTime     @default(now())
+
+  detections    DetectionHistory[]
+  purchases     Purchase[]
+}
+
+model ModelVersion {
+  id            String       @id @default(cuid())
+  version       String       @unique  // "v1.0", "v2.0", "v3.0"
+  isActive      Boolean      @default(true)
+  price         Float        @default(0)
+  description   String?
+
+  purchases     Purchase[]
+  detections    DetectionHistory[]
+}
+
+model Purchase {
+  id            String       @id @default(cuid())
+  userId        String
+  modelVersionId String
+  stripePaymentId String?
+  status        String       @default("active") // "active" | "refunded" | "expired"
+  purchasedAt   DateTime     @default(now())
+
+  user          User         @relation(fields: [userId], references: [id])
+  modelVersion  ModelVersion @relation(fields: [modelVersionId], references: [id])
+
+  @@unique([userId, modelVersionId])
+}
+
+model DetectionHistory {
+  id                String       @id @default(cuid())
+  userId            String
+  modelVersionId    String
+  uploadedFileName  String
+  fileUrl           String?      // ImageKit temp URL
+  status            String       @default("pending") // pending | processing | completed | failed
+  predictionResult  String?      // "Real" | "Deepfake"
+  confidenceScore   Float?
+  framesProcessed   Int?
+  processingTime    Float?
+  errorMessage      String?
+  videoFps          Float?
+  videoFrameCount   Int?         // total frames in source video
+  framesGenerated   Int?         // frames sampled for model input
+  fileFormat        String?      // e.g. video/mp4
+  fileSizeBytes     Int?
+  createdAt         DateTime     @default(now())
+  completedAt       DateTime?
+
+  user              User         @relation(fields: [userId], references: [id])
+  modelVersion      ModelVersion @relation(fields: [modelVersionId], references: [id])
+}

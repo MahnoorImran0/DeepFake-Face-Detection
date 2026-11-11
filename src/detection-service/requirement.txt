@@ -1,0 +1,8 @@
+# detection-service/requirements.txt
+fastapi
+uvicorn[standard]
+onnxruntime
+opencv-python-headless
+numpy
+requests
+pydantic

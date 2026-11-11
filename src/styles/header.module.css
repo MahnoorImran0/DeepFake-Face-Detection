@@ -1,0 +1,62 @@
+/* ============================================================
+   styles/header.module.css
+   ============================================================ */
+.header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 4.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: linear-gradient(180deg, var(--bg-header), var(--bg-main));
+  color: var(--text-primary);
+  border-bottom: 1px solid var(--border-subtle);
+  z-index: 1000;
+  box-sizing: border-box;
+  padding: 0 1rem;
+}
+
+.headerLeft {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.logo {
+  width: 3.5rem;
+  height: 3.5rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.headerText {
+  font-size: 1.2rem;
+  color: var(--text-primary);
+  font-weight: bold;
+}
+
+.buttonGroup {
+  display: flex;
+  gap: 0.75rem;
+  padding-right: 1rem;
+}
+
+.navLink {
+  background-color: transparent;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  padding: 0.5rem 1rem;
+  font-size: 0.95rem;
+  border-radius: 1rem;
+  cursor: pointer;
+  text-decoration: none;
+  transition: all 0.25s ease;
+}
+
+.navLink:hover {
+  background-color: var(--bg-button-hover);
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+}

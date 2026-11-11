@@ -1,0 +1,185 @@
+/* ============================================================
+   styles/home.module.css
+   ============================================================ */
+
+/* ── Main content ── */
+.content {
+  padding-top: 5rem;
+  padding-left: 5rem;
+  padding-right: 5rem;
+  max-width: 100%;
+  margin: 0 auto;
+}
+
+.heading {
+  text-align: center;
+  color: var(--accent-blue);
+  font-style: oblique;
+  font-weight: bold;
+  font-size: 2.5rem;
+  text-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+  margin-bottom: 1rem;
+}
+
+.para1 {
+  text-align: center;
+  color: var(--text-secondary);
+  margin: 0 0 2rem 0;
+  font-size: 1.25rem;
+  line-height: 1.6;
+}
+
+/* ── Block 1: hero ── */
+.block1 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-left: 2rem;
+}
+
+.info1 {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  margin-right: 15rem;
+}
+
+.heading2 {
+  color: var(--accent-blue);
+  font-size: 2rem;
+  font-weight: bold;
+  margin-bottom: 1rem;
+}
+
+.info3 {
+  color: var(--text-secondary);
+  font-size: 1.15rem;
+  line-height: 1.7;
+  text-align: left;
+}
+
+.uploadBtn {
+  margin-top: 2rem;
+  padding: 0.75rem 1.5rem;
+  border-radius: 1rem;
+  background-color: var(--accent-blue-dark);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.uploadBtn:hover {
+  background-color: var(--bg-button-hover);
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+}
+
+.arrow {
+  margin-left: 0.5rem;
+  font-size: 1.2rem;
+}
+
+.video1 {
+  width: 50%;
+  max-width: 35rem;
+  border-radius: 1rem;
+  box-shadow: 0 0 40px rgba(2, 132, 199, 0.15), inset 0 0 0 1px var(--border-subtle);
+}
+
+/* ── Block 2: how-to ── */
+.block2 {
+  padding: 3rem 2rem;
+  text-align: left;
+}
+
+.heading3 {
+  color: var(--accent-blue);
+  font-size: 2rem;
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+}
+
+.para2 {
+  color: var(--text-secondary);
+  max-width: 45rem;
+  margin: 0 0 2rem 0;
+  font-size: 1.1rem;
+  line-height: 1.6;
+}
+
+/* ── Steps ── */
+.block3 {
+  display: flex;
+  gap: 3rem;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.block4 {
+  flex: 1;
+  min-width: 280px;
+}
+
+.block5 {
+  flex: 1;
+  min-width: 280px;
+}
+
+.step {
+  color: var(--accent-blue);
+  font-weight: bold;
+  margin-top: 1.5rem;
+}
+
+.stepInfo {
+  color: var(--text-secondary);
+  margin-bottom: 1rem;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+.video2 {
+  width: 100%;
+  max-width: 22rem;
+  border-radius: 1rem;
+  margin: 1rem auto;
+}
+
+/* ── Responsive ── */
+@media (max-width: 1024px) {
+  .block1,
+  .block3 {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .info1 {
+    margin-right: 0;
+  }
+
+  .video1,
+  .video2 {
+    width: 90%;
+  }
+
+  .block4,
+  .block5 {
+    width: 100%;
+    max-width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .heading  { font-size: 2rem; }
+  .heading2 { font-size: 1.5rem; }
+  .heading3 { font-size: 1.5rem; }
+  .para1, .para2, .info3 { font-size: 1rem; }
+
+  .content {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}

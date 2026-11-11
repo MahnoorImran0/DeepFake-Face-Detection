@@ -1,0 +1,87 @@
+/* ============================================================
+   styles/upload.module.css
+   ============================================================ */
+.wrapper {
+  padding: 5rem 15rem 0 15rem;
+}
+
+.heading {
+  text-align: center;
+  color: var(--accent-blue);
+  font-weight: bold;
+  font-size: 2.5rem;
+  text-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+  margin-bottom: 1rem;
+}
+
+.para1 {
+  text-align: center;
+  color: var(--text-secondary);
+  margin: 0 0 2rem 0;
+  font-size: 1.25rem;
+  line-height: 1.6;
+}
+
+.box {
+  border-radius: 1rem;
+  box-shadow: 0 0 40px rgba(2, 132, 199, 0.15), inset 0 0 0 1px var(--border-subtle);
+  padding: 1rem;
+  margin: 0 10rem;
+  height: 24rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.heading2 {
+  text-align: center;
+  color: var(--accent-blue);
+  font-weight: bold;
+  font-size: 2rem;
+  text-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+  margin-bottom: 1rem;
+}
+
+.dropZone {
+  border: 2px dashed #38bdf8;
+  border-radius: 12px;
+  padding: 60px;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+  margin: 1rem 5rem 2rem 5rem;
+}
+
+.dropZone.dragOver {
+  background-color: rgba(56, 189, 248, 0.1);
+}
+
+.dropZone p {
+  color: var(--text-secondary);
+  font-weight: 500;
+  font-size: 1rem;
+  margin: 0.5rem 0;
+}
+
+.analyzeBtn {
+  padding: 0.75rem 1.5rem;
+  border-radius: 1rem;
+  background-color: var(--accent-blue-dark);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  font-size: 1.1rem;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+
+.analyzeBtn:hover {
+  background-color: var(--bg-button-hover);
+  border-color: var(--accent-blue);
+  color: var(--accent-blue);
+}
+
+@media (max-width: 1024px) {
+  .wrapper { padding: 5rem 2rem 0 2rem; }
+  .box     { margin: 0 1rem; height: auto; }
+  .dropZone { margin: 1rem; padding: 2rem; }
+}

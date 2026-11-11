@@ -1,0 +1,8 @@
+/* ============================================================
+   styles/layout.module.css
+   ============================================================ */
+.background {
+  background: radial-gradient(circle at top, var(--bg-main), #000000 70%);
+  min-height: 100vh;
+  padding-bottom: 3rem;
+}

@@ -1,0 +1,50 @@
+/* ============================================================
+   styles/contact.module.css
+   ============================================================ */
+.contactBlock {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2rem;
+  justify-content: flex-start;
+  padding: 3rem 5rem 2rem 5rem;
+  margin-top: 2rem;
+}
+
+.contact1 {
+  flex: 1;
+  min-width: 220px;
+  border-radius: 1rem;
+  padding: 1.5rem;
+  box-shadow: 0 0 40px rgba(2, 132, 199, 0.15), inset 0 0 0 1px var(--border-subtle);
+  text-align: left;
+}
+
+.contactHeading {
+  color: var(--accent-blue);
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+}
+
+.contactPara {
+  color: var(--text-secondary);
+  margin-bottom: 0.25rem;
+}
+
+.contactLink {
+  color: var(--text-secondary);
+  text-decoration: none;
+  display: block;
+  margin-bottom: 0.25rem;
+  transition: color 0.2s ease;
+}
+
+.contactLink:hover {
+  color: var(--accent-blue);
+}
+
+.finalText {
+  text-align: center;
+  font-size: 0.8rem;
+  color: var(--accent-blue);
+  margin-top: 1rem;
+}

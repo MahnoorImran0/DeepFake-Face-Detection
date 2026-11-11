@@ -1,0 +1,27 @@
+/* ============================================================
+   globals.css  – design tokens & base reset
+   ============================================================ */
+
+:root {
+  --bg-main:            #020617;
+  --bg-header:          #020617ee;
+  --bg-button-hover:    rgba(56, 189, 248, 0.12);
+  --bg-surface:         #07102b;
+
+  --text-primary:       #e5e7eb;
+  --text-secondary:     #9ca3af;
+
+  --accent-blue:        #38bdf8;
+  --accent-blue-dark:   #0284c7;
+
+  --border-subtle:      #1e293b;
+}
+
+html {
+  font-size: 16px;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+}

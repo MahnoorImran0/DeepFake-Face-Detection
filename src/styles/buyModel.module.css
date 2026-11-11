@@ -1,0 +1,20 @@
+/* frontend/styles/buyModel.module.css */
+.buyBtn {
+  background: var(--accent-blue);
+  color: #02131f;
+  font-weight: 700;
+  border: none;
+  border-radius: 0.5rem;
+  padding: 0.6rem 1.2rem;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.buyBtn:hover {
+  background: var(--accent-blue-dark);
+}
+
+.buyBtn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
