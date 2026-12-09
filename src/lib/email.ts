@@ -1,4 +1,4 @@
-import nodemailer from "nodemailer";
+﻿import nodemailer from "nodemailer";
 import bcrypt from "bcryptjs";
 import crypto from "crypto";
 import { prisma } from "@/lib/prisma";
@@ -9,7 +9,6 @@ function createRawToken() {
 
 function getSmtpConfig() {
   const user = process.env.SMTP_USER?.trim();
-  // Gmail app passwords are shown with spaces but must be used without them
   const pass = process.env.SMTP_PASS?.replace(/\s+/g, "");
   const host = process.env.SMTP_HOST?.trim() ?? "smtp.gmail.com";
   const port = Number(process.env.SMTP_PORT ?? 587);
@@ -102,15 +101,26 @@ export async function sendVerificationEmail(userId: string, email: string) {
   );
 }
 
-export async function sendResetPasswordEmail(userId: string, email: string) {
+export async function sendResetPasswordEmail(
+  accountType: "admin" | "user",
+  accountId: string,
+  email: string
+) {
   const rawToken = createRawToken();
   const hashedToken = await bcrypt.hash(rawToken, 10);
   const expiry = new Date(Date.now() + 1000 * 60 * 60);
 
-  await prisma.user.update({
-    where: { id: userId },
-    data: { resetToken: hashedToken, resetTokenExpiry: expiry },
-  });
+  if (accountType === "admin") {
+    await prisma.admin.update({
+      where: { id: accountId },
+      data: { resetToken: hashedToken, resetTokenExpiry: expiry },
+    });
+  } else {
+    await prisma.user.update({
+      where: { id: accountId },
+      data: { resetToken: hashedToken, resetTokenExpiry: expiry },
+    });
+  }
 
   const url = `${getAppDomain()}/reset-password?token=${encodeURIComponent(rawToken)}`;
 

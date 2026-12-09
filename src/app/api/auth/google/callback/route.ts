@@ -19,8 +19,9 @@ export async function GET(req: NextRequest) {
     const token = await createToken({
       userId: user.id,
       email: user.email,
-      role: user.role,
+      role: "user",
     });
+
     await setSessionCookie(token);
 
     return NextResponse.redirect(`${base}/home`);

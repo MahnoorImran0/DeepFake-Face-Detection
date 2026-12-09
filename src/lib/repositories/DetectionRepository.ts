@@ -1,15 +1,33 @@
-// frontend/repositories/DetectionRepository.ts
 import { prisma } from "@/lib/prisma";
+
+type Owner = {
+  id: string;
+  role: "admin" | "user";
+};
+
+function ownerFilter(owner: Owner) {
+  return owner.role === "admin"
+    ? { adminId: owner.id }
+    : { userId: owner.id };
+}
 
 export const DetectionRepository = {
   create: (data: {
-    userId: string;
+    owner: Owner;
     modelVersionId: string;
     uploadedFileName: string;
     fileUrl: string;
   }) =>
     prisma.detectionHistory.create({
-      data: { ...data, status: "pending" },
+      data: {
+        ...(data.owner.role === "admin"
+          ? { adminId: data.owner.id }
+          : { userId: data.owner.id }),
+        modelVersionId: data.modelVersionId,
+        uploadedFileName: data.uploadedFileName,
+        fileUrl: data.fileUrl,
+        status: "pending",
+      },
     }),
 
   updateResult: (
@@ -28,24 +46,26 @@ export const DetectionRepository = {
       data: { ...data, completedAt: new Date() },
     }),
 
-  findById: (id: string, userId: string) =>
+  findById: (id: string, owner: Owner) =>
     prisma.detectionHistory.findFirst({
-      where: { id, userId },
+      where: { id, ...ownerFilter(owner) },
       include: { modelVersion: true },
     }),
 
-  findAllByUser: (userId: string) =>
+  findAllByOwner: (owner: Owner) =>
     prisma.detectionHistory.findMany({
-      where: { userId },
+      where: ownerFilter(owner),
       orderBy: { createdAt: "desc" },
       include: { modelVersion: true },
     }),
 
-  delete: (id: string, userId: string) =>
-    prisma.detectionHistory.deleteMany({ where: { id, userId } }),
+  delete: (id: string, owner: Owner) =>
+    prisma.detectionHistory.deleteMany({
+      where: { id, ...ownerFilter(owner) },
+    }),
 
   createMetadata: (data: {
-    userId: string;
+    owner: Owner;
     modelVersionId: string;
     uploadedFileName: string;
     predictionResult: string;
@@ -60,7 +80,20 @@ export const DetectionRepository = {
   }) =>
     prisma.detectionHistory.create({
       data: {
-        ...data,
+        ...(data.owner.role === "admin"
+          ? { adminId: data.owner.id }
+          : { userId: data.owner.id }),
+        modelVersionId: data.modelVersionId,
+        uploadedFileName: data.uploadedFileName,
+        predictionResult: data.predictionResult,
+        confidenceScore: data.confidenceScore,
+        framesProcessed: data.framesProcessed,
+        processingTime: data.processingTime,
+        videoFps: data.videoFps,
+        videoFrameCount: data.videoFrameCount,
+        framesGenerated: data.framesGenerated,
+        fileFormat: data.fileFormat,
+        fileSizeBytes: data.fileSizeBytes,
         status: "completed",
         completedAt: new Date(),
       },

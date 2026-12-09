@@ -14,6 +14,7 @@ export { createToken, verifyToken, SESSION_COOKIE_NAME };
 
 export async function setSessionCookie(token: string) {
   const cookieStore = await cookies();
+
   cookieStore.set(SESSION_COOKIE_NAME, token, {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
@@ -28,6 +29,26 @@ export async function clearSessionCookie() {
   cookieStore.delete(SESSION_COOKIE_NAME);
 }
 
+async function getAccountFromPayload(payload: SessionPayload) {
+  if (payload.role === "admin") {
+    const admin = await prisma.admin.findUnique({
+      where: { id: payload.userId },
+    });
+
+    return admin ? { ...admin, role: "admin" as const } : null;
+  }
+
+  if (payload.role === "user") {
+    const user = await prisma.user.findUnique({
+      where: { id: payload.userId },
+    });
+
+    return user ? { ...user, role: "user" as const } : null;
+  }
+
+  return null;
+}
+
 export async function getSessionUser(req: NextRequest) {
   const token = req.cookies.get(SESSION_COOKIE_NAME)?.value;
   if (!token) return null;
@@ -35,7 +56,7 @@ export async function getSessionUser(req: NextRequest) {
   const payload = await verifyToken(token);
   if (!payload) return null;
 
-  return prisma.user.findUnique({ where: { id: payload.userId } });
+  return getAccountFromPayload(payload);
 }
 
 export async function getSessionUserFromCookies() {
@@ -46,5 +67,5 @@ export async function getSessionUserFromCookies() {
   const payload = await verifyToken(token);
   if (!payload) return null;
 
-  return prisma.user.findUnique({ where: { id: payload.userId } });
+  return getAccountFromPayload(payload);
 }

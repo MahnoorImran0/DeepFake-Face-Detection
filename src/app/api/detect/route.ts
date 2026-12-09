@@ -17,7 +17,13 @@ export async function POST(req: NextRequest) {
   }
 
   try {
-    const record = await DetectionService.submit(user.id, modelVersion, fileUrl, fileName);
+    const record = await DetectionService.submit(
+  user.id,
+  user.role,
+  modelVersion,
+  fileUrl,
+  fileName
+);
     return NextResponse.json({ detectionId: record.id, status: record.status });
   } catch (err) {
     if (err instanceof ModelAccessError) {

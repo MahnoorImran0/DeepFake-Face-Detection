@@ -9,6 +9,9 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
-  const detections = await DetectionRepository.findAllByUser(user.id);
+const detections = await DetectionRepository.findAllByOwner({
+  id: user.id,
+  role: user.role,
+});
   return NextResponse.json({ detections });
 }

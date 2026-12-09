@@ -14,7 +14,6 @@ export async function GET(req: NextRequest) {
       id: true,
       name: true,
       email: true,
-      role: true,
       provider: true,
       createdAt: true,
       _count: { select: { detections: true, purchases: true } },

@@ -14,7 +14,7 @@ const TOKEN_EXPIRY = "7d";
 export interface SessionPayload {
   userId: string;
   email: string;
-  role: string;
+  role: "admin" | "user";
 }
 
 export const SESSION_COOKIE_NAME = COOKIE_NAME;
@@ -35,3 +35,4 @@ export async function verifyToken(token: string): Promise<SessionPayload | null>
     return null;
   }
 }
+

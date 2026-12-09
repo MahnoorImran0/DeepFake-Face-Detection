@@ -1,5 +1,4 @@
-"use client";
-
+﻿"use client";
 import { useEffect, useState } from "react";
 import { safeJson } from "@/lib/safeJson";
 import styles from "@/styles/adminDashboard.module.css";
@@ -8,7 +7,7 @@ interface AdminUser {
   id: string;
   name: string | null;
   email: string;
-  role: string;
+  role?: string;
   provider: string;
   createdAt: string;
   _count: { detections: number; purchases: number };
@@ -26,7 +25,8 @@ interface AdminDetection {
   fileFormat: string | null;
   fileSizeBytes: number | null;
   createdAt: string;
-  user: { name: string | null; email: string };
+  user: { name: string | null; email: string } | null;
+  admin: { name: string | null; email: string } | null;
   modelVersion: { version: string };
 }
 
@@ -61,6 +61,7 @@ export default function AdminDashboard() {
 
   const loadTab = async (t: Tab) => {
     setLoading(true);
+
     if (t === "users") {
       const res = await fetch("/api/admin/users");
       setUsers((await safeJson(res)).users || []);
@@ -71,6 +72,7 @@ export default function AdminDashboard() {
       const res = await fetch("/api/admin/models");
       setModels((await safeJson(res)).models || []);
     }
+
     setLoading(false);
   };
 
@@ -87,10 +89,13 @@ export default function AdminDashboard() {
     if (!confirm(`Delete user "${email}"? This cannot be undone.`)) return;
 
     setDeletingId(id);
+
     try {
       const res = await fetch(`/api/admin/users/${id}`, { method: "DELETE" });
       const data = await safeJson(res);
+
       if (!res.ok) throw new Error(data.message || "Delete failed");
+
       setUsers((prev) => prev.filter((u) => u.id !== id));
     } catch (err: unknown) {
       alert(err instanceof Error ? err.message : "Could not delete user");
@@ -137,7 +142,7 @@ export default function AdminDashboard() {
                 <tr key={u.id}>
                   <td>{u.name || "—"}</td>
                   <td>{u.email}</td>
-                  <td>{u.role}</td>
+                  <td>{u.role || "user"}</td>
                   <td>{u.provider}</td>
                   <td>{u._count.detections}</td>
                   <td>{u._count.purchases}</td>
@@ -166,7 +171,7 @@ export default function AdminDashboard() {
           <table className={styles.table}>
             <thead>
               <tr>
-                <th>User</th>
+                <th>Account</th>
                 <th>File</th>
                 <th>Model</th>
                 <th>Result</th>
@@ -182,11 +187,17 @@ export default function AdminDashboard() {
             <tbody>
               {detections.map((d) => (
                 <tr key={d.id}>
-                  <td>{d.user.email}</td>
+                  <td>
+                    {d.admin
+                      ? `${d.admin.email} (Admin)`
+                      : d.user
+                        ? `${d.user.email} (User)`
+                        : "Unknown account"}
+                  </td>
                   <td>{d.uploadedFileName}</td>
                   <td>{d.modelVersion.version}</td>
                   <td>{d.predictionResult || "—"}</td>
-                  <td>{d.confidenceScore ? `${d.confidenceScore.toFixed(1)}%` : "—"}</td>
+                  <td>{d.confidenceScore != null ? `${d.confidenceScore.toFixed(1)}%` : "—"}</td>
                   <td>{d.videoFps != null ? d.videoFps.toFixed(1) : "—"}</td>
                   <td>{d.videoFrameCount ?? "—"}</td>
                   <td>{d.framesGenerated ?? "—"}</td>
@@ -222,7 +233,10 @@ export default function AdminDashboard() {
                   <td>{m._count.detections}</td>
                   <td>{m.isActive ? "Active" : "Inactive"}</td>
                   <td>
-                    <button className={styles.toggleBtn} onClick={() => toggleModel(m.id, m.isActive)}>
+                    <button
+                      className={styles.toggleBtn}
+                      onClick={() => toggleModel(m.id, m.isActive)}
+                    >
                       {m.isActive ? "Deactivate" : "Activate"}
                     </button>
                   </td>
@@ -235,3 +249,4 @@ export default function AdminDashboard() {
     </main>
   );
 }
+

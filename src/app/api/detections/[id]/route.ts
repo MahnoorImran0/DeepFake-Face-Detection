@@ -12,7 +12,10 @@ export async function GET(
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
-  const detection = await DetectionRepository.findById(id, user.id);
+  const detection = await DetectionRepository.findById(id, {
+  id: user.id,
+  role: user.role,
+});
   if (!detection) {
     return NextResponse.json({ message: "Not found" }, { status: 404 });
   }
@@ -30,6 +33,9 @@ export async function DELETE(
     return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
   }
 
-  await DetectionRepository.delete(id, user.id);
+  await DetectionRepository.delete(id, {
+  id: user.id,
+  role: user.role,
+});
   return NextResponse.json({ message: "Deleted" });
 }

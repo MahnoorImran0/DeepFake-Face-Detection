@@ -4,6 +4,8 @@ import { queue } from "@/lib/queue/InMemoryQueue";
 import { getDetectionServiceUrl } from "@/lib/detectionServiceUrl";
 import { safeJson } from "@/lib/safeJson";
 
+type AccountRole = "admin" | "user";
+
 const DETECTION_SERVICE_SECRET =
   process.env.DETECTION_SERVICE_SECRET || "dev-secret";
 const FORCE_MOCK = process.env.DETECTION_SERVICE_USE_MOCK === "true";
@@ -51,11 +53,19 @@ async function callDetectionService(fileUrl: string, modelVersion: string) {
 }
 
 export const DetectionService = {
-  async submit(userId: string, version: string, fileUrl: string, fileName: string) {
-    const model = await ModelService.verifyAccess(userId, version);
+  async submit(
+    ownerId: string,
+    role: AccountRole,
+    version: string,
+    fileUrl: string,
+    fileName: string
+  ) {
+    const owner = { id: ownerId, role };
+
+    const model = await ModelService.verifyAccess(ownerId, version, role);
 
     const record = await DetectionRepository.create({
-      userId,
+      owner,
       modelVersionId: model.id,
       uploadedFileName: fileName,
       fileUrl,
@@ -65,7 +75,6 @@ export const DetectionService = {
       detectionId: record.id,
       fileUrl,
       modelVersion: version,
-      userId,
     });
 
     return record;

@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+﻿import { NextRequest, NextResponse } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { PurchaseRepository } from "@/lib/repositories/PurchaseRepository";
@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
   const modelsWithAccess = await Promise.all(
     models.map(async (model) => {
       const hasAccess =
-        model.price === 0 ||
+        model.price === 0 || user.role === "admin" ||
         (await PurchaseRepository.hasActivePurchase(user.id, model.id));
       return {
         id: model.id,
@@ -31,3 +31,4 @@ export async function GET(req: NextRequest) {
 
   return NextResponse.json({ models: modelsWithAccess });
 }
+
