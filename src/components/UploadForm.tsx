@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useState } from "react";
@@ -15,6 +16,15 @@ interface ModelInfo {
   hasAccess: boolean;
 }
 
+const loadingMessages = [
+  "Preparing your video for analysis...",
+  "Extracting important video frames...",
+  "Running deepfake detection...",
+  "Analysing visual patterns...",
+  "Checking video frames for manipulation...",
+  "Finalising detection results...",
+];
+
 export default function UploadForm() {
   const router = useRouter();
   const [file, setFile] = useState<File | null>(null);
@@ -23,6 +33,7 @@ export default function UploadForm() {
   const [progress, setProgress] = useState(0);
   const [stage, setStage] = useState<"idle" | "processing" | "error">("idle");
   const [error, setError] = useState("");
+  const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
 
   useEffect(() => {
     fetch("/api/models")
@@ -37,6 +48,18 @@ export default function UploadForm() {
       .catch(() => setModels([]));
   }, []);
 
+  useEffect(() => {
+    if (stage !== "processing") return;
+
+    const interval = setInterval(() => {
+      setLoadingMessageIndex(
+        (previous) => (previous + 1) % loadingMessages.length
+      );
+    }, 2500);
+
+    return () => clearInterval(interval);
+  }, [stage]);
+
   const selectedModel = models.find((m) => m.version === modelVersion);
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -47,6 +70,7 @@ export default function UploadForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
     if (!file) {
       setError("Please select a video file.");
       return;
@@ -58,6 +82,7 @@ export default function UploadForm() {
     }
 
     setError("");
+    setLoadingMessageIndex(0);
     setStage("processing");
     setProgress(0);
 
@@ -83,6 +108,7 @@ export default function UploadForm() {
         <label className={styles.label} htmlFor="model">
           Model Version
         </label>
+
         <select
           id="model"
           className={styles.select}
@@ -98,9 +124,11 @@ export default function UploadForm() {
             </option>
           ))}
         </select>
+
         {selectedModel?.description && (
           <p className={styles.statusText}>{selectedModel.description}</p>
         )}
+
         {selectedModel && !selectedModel.hasAccess && (
           <div style={{ marginTop: "12px" }}>
             <BuyModelButton modelVersion={selectedModel.version} />
@@ -117,6 +145,7 @@ export default function UploadForm() {
           disabled={stage === "processing"}
           className={styles.fileInput}
         />
+
         <label htmlFor="file" className={styles.dropzoneLabel}>
           {file ? file.name : "Click to choose a video file (MP4, MOV, AVI — max 100MB)"}
         </label>
@@ -125,10 +154,15 @@ export default function UploadForm() {
       {stage === "processing" && (
         <div className={styles.progressWrap}>
           <div className={styles.progressBar}>
-            <div className={styles.progressFill} style={{ width: `${progress}%` }} />
+            <div
+              className={styles.progressFill}
+              style={{ width: `${progress}%` }}
+            />
           </div>
+
           <p className={styles.statusText}>
-            <span className={styles.spinner} /> Running CNN-LSTM model locally... {progress}%
+            <span className={styles.spinner} />
+            {loadingMessages[loadingMessageIndex]} {progress}%
           </p>
         </div>
       )}
@@ -143,7 +177,9 @@ export default function UploadForm() {
           (selectedModel !== undefined && !selectedModel.hasAccess)
         }
       >
-        {stage === "idle" || stage === "error" ? "Analyze Video Locally" : "Processing..."}
+        {stage === "idle" || stage === "error"
+          ? "Analyze Video Locally"
+          : "Processing..."}
         <span className={styles.arrow}>→</span>
       </button>
     </form>
