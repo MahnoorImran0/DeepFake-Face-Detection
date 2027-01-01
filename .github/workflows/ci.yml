@@ -12,6 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       DATABASE_URL: postgresql://postgres:postgres@localhost:5432/deepfake_ci
+      JWT_SECRET: ci-dummy-jwt-secret-key-at-least-32-chars-long
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
