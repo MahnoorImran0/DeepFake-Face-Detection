@@ -42,6 +42,7 @@ export default function Header() {
           alt="DeepFake Face Detection logo"
           width={50}
           height={50}
+          unoptimized
         />
         <p className={styles.headerText}>DeepFake Face Detection</p>
       </div>
