@@ -2,9 +2,9 @@ name: CI Checks
 
 on:
   push:
-    branches: ["main", "backup-before-edge-deployment", "web-database"]
+    branches: ["main", "working-web", "backup-before-edge-deployment", "web-database"]
   pull_request:
-    branches: ["main", "backup-before-edge-deployment", "web-database"]
+    branches: ["main", "working-web", "backup-before-edge-deployment", "web-database"]
 
 jobs:
   nextjs-ci:
