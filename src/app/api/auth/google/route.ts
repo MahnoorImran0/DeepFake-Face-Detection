@@ -1,9 +1,9 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { getGoogleAuthUrl } from "@/lib/google";
 
-export async function GET() {
+export async function GET(req: NextRequest) {
   try {
-    const url = getGoogleAuthUrl();
+    const url = getGoogleAuthUrl(req.nextUrl.origin);
     return NextResponse.redirect(url);
   } catch {
     return NextResponse.json(
