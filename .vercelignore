@@ -1,0 +1,8 @@
+src/detection-service/
+deepfake-service/
+*.pt
+*.pth
+*.keras
+*.h5
+prisma/dev.db
+.env*
