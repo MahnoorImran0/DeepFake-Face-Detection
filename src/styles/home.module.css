@@ -325,9 +325,6 @@
 }
 
 @media (max-width: 900px) {
-  .featureCard {
-    flex: 0 0 78%;
-  }
   .block4 {
     grid-template-columns: 1fr;
   }
@@ -350,11 +347,12 @@
 
   .video1,
   .video2 {
-    width: 90%;
+    width: 100%;
   }
 
   .block4,
   .block5 {
+    min-width: 0;
     width: 100%;
     max-width: 100%;
   }

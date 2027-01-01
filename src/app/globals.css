@@ -17,12 +17,25 @@
   --border-subtle:      rgba(255, 255, 255, 0.09);
 }
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 html {
   font-size: 14.5px;
+  background-color: var(--bg-main);
+  overflow-x: hidden;
+  max-width: 100%;
 }
 
 body {
   margin: 0;
+  background-color: var(--bg-main);
+  color: var(--text-primary);
+  overflow-x: hidden;
+  max-width: 100%;
   font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
