@@ -1,5 +1,6 @@
 src/detection-service/
 deepfake-service/
+upload-space/
 *.pt
 *.pth
 *.keras

@@ -37,7 +37,11 @@ export async function POST(req: NextRequest) {
 
     const formData = await req.formData();
     const serviceUrl = getDetectionServiceUrl();
-    const targetUrl = new URL("/predict/upload", serviceUrl);
+    const isHfSpace = new URL(serviceUrl).hostname.endsWith(".hf.space");
+    const targetUrl = new URL(
+      isHfSpace ? "/gradio_api/predict/upload" : "/predict/upload",
+      serviceUrl
+    );
 
     const res = await fetch(targetUrl, {
       method: "POST",

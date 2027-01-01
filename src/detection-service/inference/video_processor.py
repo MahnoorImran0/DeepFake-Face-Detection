@@ -11,9 +11,19 @@ FRAME_SIZE = (256, 256)
 PREVIEW_SIZE = (320, 180)
 FACE_CROP_SCALE = 1.3
 
-_FACE_CASCADE = cv2.CascadeClassifier(
-    os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml")
-)
+def _load_face_cascade():
+    cascade_cls = getattr(cv2, "CascadeClassifier", None)
+    data_mod = getattr(cv2, "data", None)
+    if cascade_cls is None or data_mod is None or not hasattr(data_mod, "haarcascades"):
+        return None
+    path = os.path.join(data_mod.haarcascades, "haarcascade_frontalface_default.xml")
+    if not os.path.exists(path):
+        return None
+    cascade = cascade_cls(path)
+    return None if cascade.empty() else cascade
+
+
+_FACE_CASCADE = _load_face_cascade()
 
 
 def _crop_face_square(
@@ -24,7 +34,7 @@ def _crop_face_square(
     rgb = cv2.cvtColor(bgr_frame, cv2.COLOR_BGR2RGB)
 
     box = last_box
-    if not _FACE_CASCADE.empty():
+    if _FACE_CASCADE is not None:
         gray = cv2.cvtColor(bgr_frame, cv2.COLOR_BGR2GRAY)
         faces = _FACE_CASCADE.detectMultiScale(
             gray,
