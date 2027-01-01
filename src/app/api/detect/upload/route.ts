@@ -42,6 +42,10 @@ export async function POST(req: NextRequest) {
     const res = await fetch(targetUrl, {
       method: "POST",
       body: formData,
+      headers: {
+        Origin: targetUrl.origin,
+        Referer: `${targetUrl.origin}/`,
+      },
       signal: AbortSignal.timeout(300_000),
     });
 
