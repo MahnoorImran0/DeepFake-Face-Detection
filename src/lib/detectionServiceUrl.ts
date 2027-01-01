@@ -1,7 +1,7 @@
 const DEFAULT_DETECTION_SERVICE_URL = "http://127.0.0.1:8000";
 
 function stripKnownEndpoint(pathname: string) {
-  return pathname.replace(/\/predict(?:\/upload)?\/?$/, "") || "/";
+  return pathname.replace(/\/predict(?:\/(?:upload|features))?\/?$/, "") || "/";
 }
 
 export function getDetectionServiceUrl() {
