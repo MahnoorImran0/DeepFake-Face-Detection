@@ -15,16 +15,17 @@ redirect("/");
 
 return ( <main className={styles.wrapper}> <h1 className={styles.title}>Detection Dashboard</h1>
 
+  <div className={styles.grid}>
+    <section className={styles.section}>
+      <h2 className={styles.sectionTitle}>New Detection</h2>
+      <UploadForm />
+    </section>
 
-  <section className={styles.section}>
-    <h2 className={styles.sectionTitle}>New Detection</h2>
-    <UploadForm />
-  </section>
-
-  <section className={styles.section}>
-    <h2 className={styles.sectionTitle}>History</h2>
-    <DetectionHistoryTable />
-  </section>
+    <section className={styles.section}>
+      <h2 className={styles.sectionTitle}>History</h2>
+      <DetectionHistoryTable />
+    </section>
+  </div>
 </main>
 
 );

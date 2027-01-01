@@ -1,5 +1,6 @@
-﻿"use client";
+"use client";
 import { useEffect, useState } from "react";
+import { getModelDisplayName } from "@/lib/modelNames";
 import { safeJson } from "@/lib/safeJson";
 import styles from "@/styles/adminDashboard.module.css";
 
@@ -195,7 +196,7 @@ export default function AdminDashboard() {
                         : "Unknown account"}
                   </td>
                   <td>{d.uploadedFileName}</td>
-                  <td>{d.modelVersion.version}</td>
+                  <td>{getModelDisplayName(d.modelVersion.version)}</td>
                   <td>{d.predictionResult || "—"}</td>
                   <td>{d.confidenceScore != null ? `${d.confidenceScore.toFixed(1)}%` : "—"}</td>
                   <td>{d.videoFps != null ? d.videoFps.toFixed(1) : "—"}</td>

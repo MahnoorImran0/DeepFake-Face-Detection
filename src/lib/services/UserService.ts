@@ -82,14 +82,14 @@ export const UserService = {
       where: { googleId: profile.id },
     });
 
-    if (byGoogleId) return byGoogleId;
+    if (byGoogleId) return { user: byGoogleId, isExisting: true };
 
     const byEmail = await prisma.user.findUnique({
       where: { email: normalizedEmail },
     });
 
     if (byEmail) {
-      return prisma.user.update({
+      const updated = await prisma.user.update({
         where: { id: byEmail.id },
         data: {
           googleId: profile.id,
@@ -97,6 +97,7 @@ export const UserService = {
           name: profile.name || byEmail.name,
         },
       });
+      return { user: updated, isExisting: true };
     }
 
     const user = await prisma.user.create({
@@ -110,7 +111,7 @@ export const UserService = {
     });
 
     await grantFreeModel(user.id);
-    return user;
+    return { user, isExisting: false };
   },
 
   async deleteUser(userId: string) {

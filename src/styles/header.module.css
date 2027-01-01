@@ -48,7 +48,7 @@
   border: 1px solid var(--border-subtle);
   color: var(--text-primary);
   padding: 0.5rem 1rem;
-  font-size: 0.95rem;
+  font-size: 15.5px;
   border-radius: 1rem;
   cursor: pointer;
   text-decoration: none;
@@ -59,4 +59,54 @@
   background-color: var(--bg-button-hover);
   border-color: var(--accent-blue);
   color: var(--accent-blue);
+}
+
+.menuBtn {
+  display: none;
+  background: transparent;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  border-radius: 0.65rem;
+  padding: 0.45rem 0.55rem;
+  cursor: pointer;
+  align-items: center;
+  justify-content: center;
+}
+
+@media (max-width: 768px) {
+  .logo {
+    width: 2.5rem;
+    height: 2.5rem;
+  }
+
+  .headerText {
+    font-size: 0.98rem;
+  }
+
+  .menuBtn {
+    display: inline-flex;
+  }
+
+  .buttonGroup {
+    display: none;
+    position: absolute;
+    top: 4.5rem;
+    left: 0;
+    right: 0;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1rem;
+    background: rgba(6, 7, 10, 0.96);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border-subtle);
+  }
+
+  .buttonGroupOpen {
+    display: flex;
+  }
+
+  .navLink {
+    text-align: center;
+    padding: 0.65rem 1rem;
+  }
 }

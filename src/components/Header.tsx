@@ -17,6 +17,7 @@ interface SessionUser {
 export default function Header() {
   const router = useRouter();
   const [user, setUser] = useState<SessionUser | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
 
   useEffect(() => {
     fetch("/api/auth/me")
@@ -28,6 +29,7 @@ export default function Header() {
   const handleLogout = async () => {
     await fetch("/api/auth/logout", { method: "POST" });
     setUser(null);
+    setMenuOpen(false);
     router.push("/");
   };
 
@@ -44,18 +46,41 @@ export default function Header() {
         <p className={styles.headerText}>DeepFake Face Detection</p>
       </div>
 
-      <nav className={styles.buttonGroup}>
-        <Link href="/home" className={styles.navLink}>
+      <button
+        type="button"
+        className={styles.menuBtn}
+        onClick={() => setMenuOpen((o) => !o)}
+        aria-label="Toggle navigation menu"
+        aria-expanded={menuOpen}
+      >
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round">
+          {menuOpen ? (
+            <>
+              <line x1="18" y1="6" x2="6" y2="18" />
+              <line x1="6" y1="6" x2="18" y2="18" />
+            </>
+          ) : (
+            <>
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </>
+          )}
+        </svg>
+      </button>
+
+      <nav className={`${styles.buttonGroup} ${menuOpen ? styles.buttonGroupOpen : ""}`}>
+        <Link href="/home" className={styles.navLink} onClick={() => setMenuOpen(false)}>
           HOME
         </Link>
-        <Link href="/dashboard" className={styles.navLink}>
+        <Link href="/dashboard" className={styles.navLink} onClick={() => setMenuOpen(false)}>
           DASHBOARD
         </Link>
-        <Link href="/about" className={styles.navLink}>
+        <Link href="/about" className={styles.navLink} onClick={() => setMenuOpen(false)}>
           ABOUT
         </Link>
         {user?.role === "admin" && (
-          <Link href="/admin" className={styles.navLink}>
+          <Link href="/admin" className={styles.navLink} onClick={() => setMenuOpen(false)}>
             ADMIN
           </Link>
         )}
@@ -64,7 +89,7 @@ export default function Header() {
             LOGOUT
           </button>
         ) : (
-          <Link href="/" className={styles.navLink}>
+          <Link href="/" className={styles.navLink} onClick={() => setMenuOpen(false)}>
             LOGIN
           </Link>
         )}

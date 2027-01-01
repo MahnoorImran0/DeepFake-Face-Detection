@@ -1,0 +1,62 @@
+name: CI Checks
+
+on:
+  push:
+    branches: ["main", "backup-before-edge-deployment", "web-database"]
+  pull_request:
+    branches: ["main", "backup-before-edge-deployment", "web-database"]
+
+jobs:
+  nextjs-ci:
+    name: Next.js Build & Typecheck
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/deepfake_ci
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate & generate Prisma client
+        run: |
+          npx prisma validate
+          npx prisma generate
+
+      - name: TypeScript check
+        run: npx tsc --noEmit
+
+      - name: Build Next.js app
+        run: npx next build
+
+  python-service-ci:
+    name: Detection Service Check
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: "pip"
+
+      - name: Install Python dependencies
+        working-directory: src/detection-service
+        run: |
+          python -m pip install --upgrade pip
+          pip install --extra-index-url https://download.pytorch.org/whl/cpu -r requirements-base.txt
+
+      - name: Verify Python syntax & FastAPI app
+        working-directory: src/detection-service
+        run: |
+          python -m py_compile main.py routers/predict.py inference/pytorch_runner.py inference/frame_analyzer.py inference/video_processor.py
+          python -c "import main; print('FastAPI app OK:', main.app.title)"

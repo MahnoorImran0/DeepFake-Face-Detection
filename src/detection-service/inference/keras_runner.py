@@ -100,13 +100,23 @@ def run_keras_prediction(model, frames):
     import numpy as np
 
     arr = np.asarray(frames, dtype=np.float32)
-    if arr.ndim == 3:
-        arr = np.expand_dims(arr, axis=0)
-    elif arr.ndim == 4 and arr.shape[0] != 1:
-        arr = np.expand_dims(arr, axis=0)
+    expected_ndim = len(model.input_shape) if getattr(model, "input_shape", None) else 5
 
-    pred = model.predict(arr, verbose=0)
-    score = float(np.asarray(pred).reshape(-1)[0])
+    if expected_ndim == 4:
+        if arr.ndim == 3:
+            arr = np.expand_dims(arr, axis=0)
+        elif arr.ndim == 5:
+            arr = arr.reshape((-1,) + arr.shape[2:])
+        pred = model.predict(arr, batch_size=8, verbose=0)
+        score = float(np.mean(pred))
+    else:
+        if arr.ndim == 3:
+            arr = np.expand_dims(arr, axis=0)
+        elif arr.ndim == 4 and arr.shape[0] != 1:
+            arr = np.expand_dims(arr, axis=0)
+        pred = model.predict(arr, verbose=0)
+        score = float(np.asarray(pred).reshape(-1)[0])
+
     label = "Deepfake" if score >= 0.5 else "Real"
     confidence = score if score >= 0.5 else 1.0 - score
 

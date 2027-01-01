@@ -14,7 +14,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const profile = await exchangeCodeForUser(code);
-    const user = await UserService.findOrCreateGoogleUser(profile);
+    const { user, isExisting } = await UserService.findOrCreateGoogleUser(profile);
 
     const token = await createToken({
       userId: user.id,
@@ -24,7 +24,9 @@ export async function GET(req: NextRequest) {
 
     await setSessionCookie(token);
 
-    return NextResponse.redirect(`${base}/home`);
+    return NextResponse.redirect(
+      `${base}/home${isExisting ? "?auth=existing" : ""}`
+    );
   } catch (err) {
     console.error("[google/callback]", err);
     return NextResponse.redirect(`${base}/?error=google_auth_failed`);

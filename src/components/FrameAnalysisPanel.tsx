@@ -18,6 +18,8 @@ export default function FrameAnalysisPanel({
   videoPrediction,
 }: FrameAnalysisPanelProps) {
   const [selectedIndex, setSelectedIndex] = useState(0);
+  const [fakeOnly, setFakeOnly] = useState(false);
+  const [showBoxes, setShowBoxes] = useState(true);
 
   const selected = frameResults[selectedIndex];
   const fakeCount = useMemo(
@@ -25,26 +27,113 @@ export default function FrameAnalysisPanel({
     [frameResults]
   );
 
+  const visibleFrames = useMemo(
+    () => (fakeOnly ? frameResults.filter((f) => f.label === "Deepfake") : frameResults),
+    [frameResults, fakeOnly]
+  );
+
   if (!frameResults.length || !selected) {
     return null;
   }
 
   const selectedSrc = thumbSrc(selected.thumbnailBase64);
+  const hasAnyRegions = frameResults.some((f) => f.regions.length > 0);
 
   return (
     <section className={styles.panel}>
-      <div className={styles.header}>
-        <h2 className={styles.title}>Frame-Level Analysis</h2>
-        <p className={styles.subtitle}>
-          {fakeCount} of {frameResults.length} sampled frames flagged as manipulated.
-          {fakeCount === 0 && videoPrediction === "Real"
-            ? " Per-frame scores vary around the overall Real classification."
-            : ""}
-        </p>
+      <div className={styles.headerRow}>
+        <div>
+          <h2 className={styles.title}>Frame-Level Analysis</h2>
+          <p className={styles.subtitle}>
+            {fakeCount} of {frameResults.length} sampled frames flagged as manipulated.
+            {fakeCount === 0 && videoPrediction === "Real"
+              ? " Per-frame scores vary around the overall Real classification."
+              : ""}
+          </p>
+        </div>
+
+        <div className={styles.controls}>
+          {fakeCount > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                const next = !fakeOnly;
+                setFakeOnly(next);
+                if (next && selected.label !== "Deepfake") {
+                  const firstFake = frameResults.find((f) => f.label === "Deepfake");
+                  if (firstFake) setSelectedIndex(firstFake.frameIndex);
+                }
+              }}
+              className={`${styles.toggleBtn} ${fakeOnly ? styles.toggleActive : ""}`}
+            >
+              Fake only ({fakeCount})
+            </button>
+          )}
+          {hasAnyRegions && (
+            <button
+              type="button"
+              onClick={() => setShowBoxes((v) => !v)}
+              className={`${styles.toggleBtn} ${showBoxes ? styles.toggleActive : ""}`}
+            >
+              {showBoxes ? "Hide Boxes" : "Show Boxes"}
+            </button>
+          )}
+          <div className={styles.navBtns}>
+            <button
+              type="button"
+              onClick={() => setSelectedIndex((i) => Math.max(0, i - 1))}
+              disabled={selectedIndex === 0}
+              className={styles.navBtn}
+              aria-label="Previous frame"
+            >
+              ←
+            </button>
+            <button
+              type="button"
+              onClick={() =>
+                setSelectedIndex((i) => Math.min(frameResults.length - 1, i + 1))
+              }
+              disabled={selectedIndex === frameResults.length - 1}
+              className={styles.navBtn}
+              aria-label="Next frame"
+            >
+              →
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* 30-bar clickable timeline */}
+      <div className={styles.timeline} aria-label="Per-frame confidence timeline">
+        {frameResults.map((frame) => {
+          const fakePct =
+            frame.label === "Deepfake"
+              ? frame.confidence
+              : Math.max(8, 100 - frame.confidence);
+          const isSelected = selectedIndex === frame.frameIndex;
+          return (
+            <button
+              key={`bar-${frame.frameIndex}`}
+              type="button"
+              onClick={() => setSelectedIndex(frame.frameIndex)}
+              className={`${styles.timelineBarWrap} ${
+                isSelected ? styles.timelineBarSelected : ""
+              }`}
+              title={`Frame #${frame.frameIndex + 1} (${frame.timestampSec.toFixed(2)}s) — ${frame.label} (${frame.confidence}%)`}
+            >
+              <span
+                className={`${styles.timelineBar} ${
+                  frame.label === "Deepfake" ? styles.barFake : styles.barReal
+                }`}
+                style={{ height: `${Math.max(12, fakePct)}%` }}
+              />
+            </button>
+          );
+        })}
       </div>
 
       <div className={styles.strip}>
-        {frameResults.map((frame) => {
+        {visibleFrames.map((frame) => {
           const src = thumbSrc(frame.thumbnailBase64);
           return (
             <button
@@ -79,21 +168,22 @@ export default function FrameAnalysisPanel({
             ) : (
               <span className={styles.previewPlaceholder}>No preview available</span>
             )}
-            {selected.regions.map((region, i) => (
-              <div
-                key={`${selected.frameIndex}-region-${i}`}
-                className={styles.regionBox}
-                style={{
-                  left: `${region.x * 100}%`,
-                  top: `${region.y * 100}%`,
-                  width: `${region.width * 100}%`,
-                  height: `${region.height * 100}%`,
-                }}
-                title={region.label}
-              >
-                <span className={styles.regionLabel}>{region.label}</span>
-              </div>
-            ))}
+            {showBoxes &&
+              selected.regions.map((region, i) => (
+                <div
+                  key={`${selected.frameIndex}-region-${i}`}
+                  className={styles.regionBox}
+                  style={{
+                    left: `${region.x * 100}%`,
+                    top: `${region.y * 100}%`,
+                    width: `${region.width * 100}%`,
+                    height: `${region.height * 100}%`,
+                  }}
+                  title={region.label}
+                >
+                  <span className={styles.regionLabel}>{region.label}</span>
+                </div>
+              ))}
           </div>
         </div>
 

@@ -11,42 +11,44 @@ export default function PrivacyPolicy() {
       <div className={styles.card}>
         <h1 className={styles.heading}>Privacy Policy</h1>
         <p className={styles.lead}>
-          Your privacy is our priority. DeepFakeDetection is built so your videos
-          and detection results stay on your device — not on our servers.
+          Your privacy is built into the architecture. DeepFakeDetection uses
+          privacy-preserving split inference so your videos and face images stay
+          strictly in your browser.
         </p>
 
         <section className={styles.section}>
-          <h2 className={styles.sectionHeading}>What We Do Not Collect</h2>
+          <h2 className={styles.sectionHeading}>What Never Leaves Your Device</h2>
           <p className={styles.para}>
-            We do not collect, upload, or store your videos on our servers. When
-            you run a detection, your file is processed locally on your computer
-            through the detection service on your machine. Results are saved only
-            in your browser and are never sent to our cloud or database.
+            When you analyze a video, your browser samples 30 frames, crops the
+            faces locally, and runs the early WebGPU encoder on your own device.
+            The raw video file and face pixels are never uploaded or saved to
+            our servers.
           </p>
           <ul className={styles.list}>
-            <li>Videos are never uploaded to our servers</li>
-            <li>Detection results are never stored on our servers</li>
-            <li>Your analysis history stays in your browser only</li>
-            <li>We do not sell or share your media or detection data</li>
+            <li>Raw videos and face crops stay strictly in browser memory</li>
+            <li>Video object URLs are revoked immediately after frame extraction</li>
+            <li>Only intermediate feature tensors are evaluated in server RAM (zero disk writes)</li>
+            <li>Detection results and Grad-CAM++ previews are scoped per account in your browser</li>
           </ul>
         </section>
 
         <section className={styles.section}>
-          <h2 className={styles.sectionHeading}>How Detection Works</h2>
+          <h2 className={styles.sectionHeading}>How Split Inference Works</h2>
           <p className={styles.para}>
-            All videos and results are analyzed locally on your device. The
-            detection model runs on your computer, and your media never leaves
-            your machine for processing. Nothing from your upload is persisted on
-            our backend.
+            Your device computes early visual features locally and sends only
+            compressed intermediate tensors over HTTPS to complete classification
+            and Grad-CAM++ localization in memory. Those tensors are discarded
+            immediately after returning your result.
           </p>
         </section>
 
         <section className={styles.section}>
-          <h2 className={styles.sectionHeading}>Account Information</h2>
+          <h2 className={styles.sectionHeading}>Account &amp; Analytics Metadata</h2>
           <p className={styles.para}>
-            If you create an account, we only store basic login details (such as
-            your email and name) so you can sign in. This information is separate
-            from video detection and is not used to process or store your uploads.
+            If you sign in (via email or Google OAuth), we store basic account
+            details (name and email) plus non-media detection metadata (filename,
+            model tier, verdict, confidence, and processing time) for service
+            analytics—never your video or frames.
           </p>
         </section>
 
@@ -70,7 +72,7 @@ export default function PrivacyPolicy() {
         </section>
 
         <p className={styles.finalText}>
-          ©2025 DeepFakeDetection. All rights reserved.
+          ©2027 DeepFakeDetection. All rights reserved.
         </p>
       </div>
     </div>

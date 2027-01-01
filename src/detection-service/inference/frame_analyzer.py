@@ -59,26 +59,36 @@ def analyze_frames(
     fps: float,
     source_frame_count: int,
     fake_score: float | None = None,
+    per_frame_scores: list[float] | None = None,
+    per_frame_regions: list[list[dict]] | None = None,
 ) -> list[dict]:
     """
-    Produce per-frame real/fake labels aligned with the video-level model score.
-    Each frame gets a slightly different fake probability; labels and confidence
-    use the same >=0.5 rule as the overall video result.
+    Produce per-frame real/fake labels and manipulated regions.
+    Uses real per-frame scores and Grad-CAM++ regions when provided;
+    otherwise falls back to synthetic demo values.
     """
     video_fake = fake_score if fake_score is not None else _video_fake_score(
         video_prediction, video_confidence
     )
-    indices = _sample_indices(max(source_frame_count, 1), FRAME_COUNT)
+    target_count = len(per_frame_scores) if per_frame_scores is not None else FRAME_COUNT
+    indices = _sample_indices(max(source_frame_count, 1), target_count)
     results: list[dict] = []
 
     for i, source_index in enumerate(indices):
         timestamp_sec = round(source_index / fps, 2) if fps > 0 else 0.0
-        frame_fake = _frame_fake_score(video_fake, i)
+        frame_fake = (
+            float(per_frame_scores[i])
+            if per_frame_scores is not None and i < len(per_frame_scores)
+            else _frame_fake_score(video_fake, i)
+        )
         label, confidence = _label_and_confidence(frame_fake)
 
-        regions: list[dict] = []
-        if label == "Deepfake":
-            regions = [_FACE_REGION, _MOUTH_REGION] if i % 2 == 0 else [_FACE_REGION]
+        if per_frame_regions is not None and i < len(per_frame_regions):
+            regions = per_frame_regions[i]
+        else:
+            regions = []
+            if label == "Deepfake":
+                regions = [_FACE_REGION, _MOUTH_REGION] if i % 2 == 0 else [_FACE_REGION]
 
         results.append(
             {

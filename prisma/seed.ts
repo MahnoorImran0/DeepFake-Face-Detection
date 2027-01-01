@@ -7,19 +7,25 @@ async function main() {
     {
       version: "v1.0",
       price: 0,
-      description: "Basic deepfake detection model (free)",
+      description: "Overall verdict, confidence score & processing summary",
       isActive: true,
     },
     {
       version: "v2.0",
-      price: 9.99,
-      description: "Enhanced detection with higher accuracy",
+      price: 0,
+      description: "Frame-level classification, confidence & face-crop previews",
       isActive: true,
     },
     {
       version: "v3.0",
-      price: 19.99,
-      description: "Premium model with best accuracy",
+      price: 0,
+      description: "Frame-level analysis with Grad-CAM++ heatmaps & region boxes",
+      isActive: true,
+    },
+    {
+      version: "v4.0",
+      price: 9.99,
+      description: "Priority analysis with enhanced accuracy & full visual diagnostics",
       isActive: true,
     },
   ];

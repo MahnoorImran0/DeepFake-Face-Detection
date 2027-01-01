@@ -2,16 +2,39 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { getLocalDetections, deleteLocalDetection } from "@/lib/localDetection";
+import { getModelDisplayName } from "@/lib/modelNames";
+import {
+  getLocalDetections,
+  deleteLocalDetection,
+  setLocalDetectionUserScope,
+} from "@/lib/localDetection";
+import { safeJson } from "@/lib/safeJson";
 import styles from "@/styles/detectionHistory.module.css";
 
 export default function DetectionHistoryTable() {
-  const [detections, setDetections] = useState(getLocalDetections());
+  const [detections, setDetections] = useState<ReturnType<typeof getLocalDetections>>([]);
   const [loading, setLoading] = useState(true);
+  const [query, setQuery] = useState("");
+  const [verdictFilter, setVerdictFilter] = useState<"all" | "Real" | "Deepfake">("all");
 
   useEffect(() => {
-    setDetections(getLocalDetections());
-    setLoading(false);
+    let cancelled = false;
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((res) => (res.ok ? safeJson(res) : null))
+      .then((data) => {
+        if (cancelled) return;
+        setLocalDetectionUserScope(data?.user?.id ?? null);
+        setDetections(getLocalDetections());
+        setLoading(false);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setDetections(getLocalDetections());
+        setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   const handleDelete = (id: string) => {
@@ -32,28 +55,87 @@ export default function DetectionHistoryTable() {
     );
   }
 
+  const realCount = detections.filter((d) => d.predictionResult === "Real").length;
+  const fakeCount = detections.filter((d) => d.predictionResult === "Deepfake").length;
+
+  const filtered = detections.filter((d) => {
+    const matchesQuery = d.uploadedFileName
+      .toLowerCase()
+      .includes(query.trim().toLowerCase());
+    const matchesVerdict =
+      verdictFilter === "all" || d.predictionResult === verdictFilter;
+    return matchesQuery && matchesVerdict;
+  });
+
   return (
-    <div className={styles.tableWrap}>
-      <p className={styles.empty} style={{ marginBottom: "12px", fontSize: "13px" }}>
-        History is stored only in this browser. It never leaves your device.
-      </p>
-      <table className={styles.table}>
-        <thead>
-          <tr>
-            <th>File</th>
-            <th>Model</th>
-            <th>Result</th>
-            <th>Confidence</th>
-            <th>Status</th>
-            <th>Date</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody>
-          {detections.map((d) => (
+    <div className={styles.container}>
+      <div className={styles.statsBar}>
+        <div className={styles.statCard}>
+          <span className={styles.statLabel}>Total Scans</span>
+          <span className={styles.statValue}>{detections.length}</span>
+        </div>
+        <div className={styles.statCard}>
+          <span className={styles.statLabel}>Real</span>
+          <span className={`${styles.statValue} ${styles.real}`}>{realCount}</span>
+        </div>
+        <div className={styles.statCard}>
+          <span className={styles.statLabel}>Deepfakes</span>
+          <span className={`${styles.statValue} ${styles.fake}`}>{fakeCount}</span>
+        </div>
+      </div>
+
+      <div className={styles.toolbar}>
+        <input
+          type="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search by filename..."
+          className={styles.searchInput}
+        />
+        <div className={styles.filterPills}>
+          {(["all", "Real", "Deepfake"] as const).map((opt) => (
+            <button
+              key={opt}
+              type="button"
+              onClick={() => setVerdictFilter(opt)}
+              className={`${styles.filterPill} ${
+                verdictFilter === opt ? styles.filterPillActive : ""
+              }`}
+            >
+              {opt === "all" ? "All" : opt}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className={styles.tableWrap}>
+        <p className={styles.privacyNote}>
+          History is stored only in this browser. It never leaves your device.
+        </p>
+        <table className={styles.table}>
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>Model</th>
+              <th>Result</th>
+              <th>Confidence</th>
+              <th>Status</th>
+              <th>Date</th>
+              <th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {filtered.length === 0 ? (
+              <tr>
+                <td colSpan={7} className={styles.noMatch}>
+                  No matching detections found.
+                </td>
+              </tr>
+            ) : (
+              filtered.map((d) => (
             <tr key={d.id}>
               <td className={styles.fileCell}>{d.uploadedFileName}</td>
-              <td>{d.modelVersion.version}</td>
+              <td>{getModelDisplayName(d.modelVersion.version)}</td>
               <td>
                 {d.predictionResult ? (
                   <span className={d.predictionResult === "Deepfake" ? styles.fake : styles.real}>
@@ -76,10 +158,12 @@ export default function DetectionHistoryTable() {
                   Delete
                 </button>
               </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+              </tr>
+            ))
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

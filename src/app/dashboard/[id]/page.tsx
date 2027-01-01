@@ -2,9 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { getLocalDetection } from "@/lib/localDetection";
+import { getLocalDetection, setLocalDetectionUserScope } from "@/lib/localDetection";
+import { safeJson } from "@/lib/safeJson";
 import ResultsCard from "@/components/ResultsCard";
 import FrameAnalysisPanel from "@/components/FrameAnalysisPanel";
+import DetectionHistoryTable from "@/components/DetectionHistoryTable";
 import styles from "@/styles/dashboard.module.css";
 
 export default function DetectionDetailPage() {
@@ -28,6 +30,9 @@ async function checkAuth() {
       router.replace("/");
       return;
     }
+
+    const meData = await safeJson(response);
+    setLocalDetectionUserScope(meData?.user?.id ?? null);
 
     if (cancelled) return;
 
@@ -62,13 +67,20 @@ return ( <main className={styles.wrapper}> <h1 className={styles.title}>Detectio
 
   <p
     className={styles.sectionTitle}
-    style={{ fontSize: "14px", marginBottom: "16px" }}
+    style={{ fontSize: "13px", textTransform: "none", letterSpacing: "normal" }}
   >
     This result is stored only on your device. Video metadata (not the file) is reported to the
     server for admin analytics.
   </p>
 
-  <ResultsCard detection={detection} />
+  <div className={styles.grid}>
+    <ResultsCard detection={detection} />
+
+    <section className={styles.section}>
+      <h2 className={styles.sectionTitle}>History</h2>
+      <DetectionHistoryTable />
+    </section>
+  </div>
 
   {detection.frameResults && detection.frameResults.length > 0 && (
     <FrameAnalysisPanel

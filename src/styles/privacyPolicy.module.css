@@ -2,60 +2,66 @@
    styles/privacyPolicy.module.css
    ============================================================ */
 .wrapper {
-  padding-top: 6rem;
-  padding-left: 5rem;
-  padding-right: 5rem;
-  max-width: 100%;
+  max-width: 72rem;
   margin: 0 auto;
+  padding: 6rem 2rem 2rem;
+  box-sizing: border-box;
 }
 
 .card {
-  padding: 2rem;
-  margin: 0 12rem 2rem 12rem;
-  color: white;
-  border-radius: 1rem;
-  box-shadow: 0 0 40px rgba(2, 132, 199, 0.15), inset 0 0 0 1px var(--border-subtle);
+  padding: 2.25rem;
+  margin: 0 0 2rem 0;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.15rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 24px 60px rgba(0, 0, 0, 0.5);
 }
 
 .heading {
   text-align: center;
-  color: var(--accent-blue);
-  font-style: oblique;
-  font-weight: bold;
-  font-size: 2.5rem;
-  text-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+  color: var(--text-primary);
+  font-weight: 800;
+  font-size: 38px;
+  letter-spacing: -0.03em;
   margin-bottom: 0.5rem;
 }
 
 .lead {
   text-align: center;
   color: var(--text-secondary);
-  font-size: 1rem;
+  font-size: 17.5px;
   line-height: 1.6;
-  margin-bottom: 1.5rem;
+  max-width: 48rem;
+  margin: 0 auto 1.5rem;
 }
 
 .section {
-  padding: 1.5rem 0;
+  padding: 1.25rem 0;
+  border-top: 1px solid var(--border-subtle);
 }
 
 .sectionHeading {
-  color: var(--accent-blue);
-  font-size: 2rem;
-  font-weight: bold;
+  color: var(--text-primary);
+  font-size: 27px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   margin-bottom: 0.5rem;
 }
 
 .para {
   color: var(--text-secondary);
-  font-size: 1rem;
+  font-size: 17px;
   line-height: 1.7;
   margin-bottom: 1rem;
 }
 
 .list {
   color: var(--text-secondary);
-  font-size: 1rem;
+  font-size: 17px;
   line-height: 1.7;
   margin-left: 2rem;
   list-style-type: disc;

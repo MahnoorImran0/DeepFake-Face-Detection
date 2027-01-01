@@ -3,25 +3,30 @@
    ============================================================ */
 
 :root {
-  --bg-main:            #020617;
-  --bg-header:          #020617ee;
-  --bg-button-hover:    rgba(56, 189, 248, 0.12);
-  --bg-surface:         #07102b;
+  --bg-main:            #06070a;
+  --bg-header:          rgba(6, 7, 10, 0.78);
+  --bg-button-hover:    rgba(255, 255, 255, 0.06);
+  --bg-surface:         rgba(14, 16, 22, 0.84);
 
-  --text-primary:       #e5e7eb;
-  --text-secondary:     #9ca3af;
+  --text-primary:       #f4f4f5;
+  --text-secondary:     #b4bac4;
 
-  --accent-blue:        #38bdf8;
-  --accent-blue-dark:   #0284c7;
+  --accent-blue:        #f4f4f5;
+  --accent-blue-dark:   #d4d4d8;
 
-  --border-subtle:      #1e293b;
+  --border-subtle:      rgba(255, 255, 255, 0.09);
 }
 
 html {
-  font-size: 16px;
+  font-size: 14.5px;
 }
 
 body {
   margin: 0;
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+code, pre {
+  font-family: var(--font-mono), monospace;
 }

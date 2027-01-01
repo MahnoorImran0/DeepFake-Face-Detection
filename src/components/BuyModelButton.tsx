@@ -2,6 +2,7 @@
 "use client";
 
 import { useState } from "react";
+import { getModelDisplayName } from "@/lib/modelNames";
 import { safeJson } from "@/lib/safeJson";
 import styles from "@/styles/buyModel.module.css";
 
@@ -28,7 +29,7 @@ export default function BuyModelButton({ modelVersion }: { modelVersion: string 
 
   return (
     <button className={styles.buyBtn} onClick={handleBuy} disabled={loading}>
-      {loading ? "Redirecting..." : `Unlock ${modelVersion}`}
+      {loading ? "Redirecting..." : `Unlock ${getModelDisplayName(modelVersion)}`}
     </button>
   );
 }

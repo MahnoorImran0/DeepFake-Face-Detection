@@ -17,6 +17,13 @@ from inference.keras_runner import (
     resolve_model_path,
     run_keras_prediction,
 )
+from inference.pytorch_runner import (
+    get_pytorch_model,
+    pt_model_exists,
+    run_pytorch_prediction_fast,
+    run_pytorch_prediction_with_gradcam,
+    run_pytorch_tail_from_features,
+)
 from inference.video_processor import extract_frame_thumbnails, get_video_metadata, placeholder_thumbnail
 
 router = APIRouter()
@@ -66,9 +73,13 @@ class PredictResponse(BaseModel):
     videoMetadata: VideoMetadata | None = None
 
 
-def _attach_thumbnails(frame_results_raw: list[dict], video_path: str | None = None) -> list[FrameResult]:
-    thumbnails: list[str] = []
-    if video_path and os.path.exists(video_path):
+def _attach_thumbnails(
+    frame_results_raw: list[dict],
+    video_path: str | None = None,
+    override_thumbnails: list[str] | None = None,
+) -> list[FrameResult]:
+    thumbnails: list[str] = override_thumbnails or []
+    if not thumbnails and video_path and os.path.exists(video_path):
         try:
             thumbnails = extract_frame_thumbnails(video_path)
         except Exception:
@@ -136,6 +147,8 @@ def mock_prediction(
 
 
 def _keras_model_exists(version: str) -> bool:
+    if pt_model_exists(version):
+        return True
     try:
         resolve_model_path(version)
         return True
@@ -150,7 +163,6 @@ def _run_keras_pipeline(
     file_size_bytes: int | None = None,
     mime_type: str | None = None,
 ) -> PredictResponse:
-    model = get_keras_model(model_version)
     frames = process_video_frames(local_path)
 
     if frames is None:
@@ -159,16 +171,61 @@ def _run_keras_pipeline(
     import numpy as np
 
     frame_count = int(np.asarray(frames).shape[0]) if hasattr(frames, "shape") else 1
-    label, confidence, fake_score = run_keras_prediction(model, frames)
+
+    overlay_thumbnails: list[str] | None = None
+    per_frame_scores: list[float] | None = None
+    per_frame_regions: list[list[dict]] | None = None
+    is_v1 = model_version.startswith("v1")
+    is_v2 = model_version.startswith("v2")
+
+    if pt_model_exists(model_version):
+        pt_bundle = get_pytorch_model(model_version)
+        if is_v1:
+            (
+                label,
+                confidence,
+                fake_score,
+                overlay_thumbnails,
+                per_frame_scores,
+                per_frame_regions,
+            ) = run_pytorch_prediction_fast(pt_bundle, frames, include_thumbnails=False)
+        elif is_v2:
+            (
+                label,
+                confidence,
+                fake_score,
+                overlay_thumbnails,
+                per_frame_scores,
+                per_frame_regions,
+            ) = run_pytorch_prediction_fast(pt_bundle, frames, include_thumbnails=True)
+        else:
+            (
+                label,
+                confidence,
+                fake_score,
+                overlay_thumbnails,
+                per_frame_scores,
+                per_frame_regions,
+            ) = run_pytorch_prediction_with_gradcam(pt_bundle, frames)
+    else:
+        model = get_keras_model(model_version)
+        label, confidence, fake_score = run_keras_prediction(model, frames)
 
     metadata_raw = get_video_metadata(local_path, file_size_bytes, mime_type)
-    frame_results_raw = analyze_frames(
-        label,
-        confidence,
-        metadata_raw["fps"],
-        metadata_raw["sourceFrameCount"],
-        fake_score=fake_score,
-    )
+
+    if is_v1:
+        frame_results = []
+    else:
+        frame_results_raw = analyze_frames(
+            label,
+            confidence,
+            metadata_raw["fps"],
+            metadata_raw["sourceFrameCount"],
+            fake_score=fake_score,
+            per_frame_scores=per_frame_scores,
+            per_frame_regions=per_frame_regions,
+        )
+        frame_results = _attach_thumbnails(frame_results_raw, local_path, overlay_thumbnails)
 
     return PredictResponse(
         prediction=label,
@@ -176,7 +233,7 @@ def _run_keras_pipeline(
         modelVersion=model_version,
         framesProcessed=frame_count,
         processingTime=round(time.time() - start, 2),
-        frameResults=_attach_thumbnails(frame_results_raw, local_path),
+        frameResults=frame_results,
         videoMetadata=VideoMetadata(**metadata_raw),
     )
 
@@ -278,3 +335,95 @@ async def predict_upload(
     finally:
         if os.path.exists(local_path):
             os.remove(local_path)
+
+
+@router.post("/predict/features", response_model=PredictResponse)
+async def predict_features(
+    features: UploadFile = File(...),
+    modelVersion: str = Form(default="v1.0"),
+    frameCount: int = Form(default=30),
+    dtype: str = Form(default="float16"),
+    fps: float = Form(default=30.0),
+    sourceFrameCount: int = Form(default=300),
+    durationSec: float = Form(default=0.0),
+    width: int = Form(default=0),
+    height: int = Form(default=0),
+    fileSizeBytes: int = Form(default=0),
+    fileFormat: str = Form(default="video/mp4"),
+):
+    """Split-inference endpoint: receives only intermediate feature tensors in RAM (never video/faces)."""
+    import numpy as np
+
+    start = time.time()
+    model_version = modelVersion or "v1.0"
+    is_v1 = model_version.startswith("v1")
+    is_v2 = model_version.startswith("v2")
+
+    raw_bytes = await features.read()
+    np_dtype = np.float16 if dtype == "float16" else np.float32
+    expected_elems = frameCount * 56 * 32 * 32
+    arr_flat = np.frombuffer(raw_bytes, dtype=np_dtype)
+    if arr_flat.size != expected_elems:
+        raise HTTPException(
+            status_code=400,
+            detail=f"Invalid feature tensor size: expected {expected_elems}, got {arr_flat.size}",
+        )
+
+    feat_np = arr_flat.astype(np.float32).reshape((frameCount, 56, 32, 32))
+    pt_bundle = get_pytorch_model(model_version)
+
+    (
+        label,
+        confidence,
+        fake_score,
+        heatmaps_b64,
+        per_frame_scores,
+        per_frame_regions,
+    ) = run_pytorch_tail_from_features(
+        pt_bundle,
+        feat_np,
+        with_gradcam=(not is_v1 and not is_v2),
+    )
+
+    if is_v1:
+        frame_results = []
+    else:
+        frame_results_raw = analyze_frames(
+            label,
+            confidence,
+            fps,
+            sourceFrameCount,
+            fake_score=fake_score,
+            per_frame_scores=per_frame_scores,
+            per_frame_regions=per_frame_regions,
+        )
+        frame_results = [
+            FrameResult(
+                **frame,
+                thumbnailBase64=(
+                    heatmaps_b64[i]
+                    if heatmaps_b64 is not None and i < len(heatmaps_b64)
+                    else None
+                ),
+            )
+            for i, frame in enumerate(frame_results_raw)
+        ]
+
+    return PredictResponse(
+        prediction=label,
+        confidence=confidence,
+        modelVersion=model_version,
+        framesProcessed=frameCount,
+        processingTime=round(time.time() - start, 2),
+        frameResults=frame_results,
+        videoMetadata=VideoMetadata(
+            fps=round(fps, 2),
+            sourceFrameCount=sourceFrameCount,
+            framesGenerated=frameCount,
+            durationSec=round(durationSec, 2),
+            width=width,
+            height=height,
+            fileFormat=fileFormat,
+            fileSizeBytes=fileSizeBytes,
+        ),
+    )

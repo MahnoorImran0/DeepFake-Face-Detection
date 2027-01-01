@@ -1,4 +1,4 @@
-"""Extract frames for the Keras CNN-LSTM model (30 x 224 x 224 x 3)."""
+"""Extract 1.3x RGB face crops for the EfficientNet-B4 model (30 x 256 x 256 x 3)."""
 
 import base64
 import os
@@ -7,8 +7,52 @@ import cv2
 import numpy as np
 
 FRAME_COUNT = 30
-FRAME_SIZE = (224, 224)
+FRAME_SIZE = (256, 256)
 PREVIEW_SIZE = (320, 180)
+FACE_CROP_SCALE = 1.3
+
+_FACE_CASCADE = cv2.CascadeClassifier(
+    os.path.join(cv2.data.haarcascades, "haarcascade_frontalface_default.xml")
+)
+
+
+def _crop_face_square(
+    bgr_frame: np.ndarray,
+    last_box: tuple[int, int, int, int] | None,
+) -> tuple[np.ndarray, tuple[int, int, int, int] | None]:
+    img_h, img_w = bgr_frame.shape[:2]
+    rgb = cv2.cvtColor(bgr_frame, cv2.COLOR_BGR2RGB)
+
+    box = last_box
+    if not _FACE_CASCADE.empty():
+        gray = cv2.cvtColor(bgr_frame, cv2.COLOR_BGR2GRAY)
+        faces = _FACE_CASCADE.detectMultiScale(
+            gray,
+            scaleFactor=1.1,
+            minNeighbors=5,
+            minSize=(40, 40),
+        )
+        if len(faces) > 0:
+            x, y, w, h = max(faces, key=lambda f: int(f[2]) * int(f[3]))
+            box = (int(x), int(y), int(w), int(h))
+
+    if box is not None:
+        x, y, w, h = box
+        cx = x + w / 2.0
+        cy = y + h / 2.0
+        side = max(w, h) * FACE_CROP_SCALE
+        x1 = max(0, int(round(cx - side / 2.0)))
+        y1 = max(0, int(round(cy - side / 2.0)))
+        x2 = min(img_w, int(round(cx + side / 2.0)))
+        y2 = min(img_h, int(round(cy + side / 2.0)))
+        if x2 > x1 and y2 > y1:
+            return rgb[y1:y2, x1:x2], box
+
+    # Fallback: centered square crop if no face detected
+    side = min(img_h, img_w)
+    x1 = (img_w - side) // 2
+    y1 = (img_h - side) // 2
+    return rgb[y1 : y1 + side, x1 : x1 + side], last_box
 
 
 def _sample_indices(total: int, count: int) -> list[int]:
@@ -29,15 +73,16 @@ def process_video(video_path: str) -> np.ndarray:
     target_indices = set(_sample_indices(max(total, 1), FRAME_COUNT))
 
     frames: list[np.ndarray] = []
+    last_box: tuple[int, int, int, int] | None = None
     idx = 0
     while True:
         ret, frame = cap.read()
         if not ret:
             break
         if idx in target_indices:
-            rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-            rgb = cv2.resize(rgb, FRAME_SIZE)
-            frames.append(rgb.astype(np.float32) / 255.0)
+            crop_rgb, last_box = _crop_face_square(frame, last_box)
+            resized = cv2.resize(crop_rgb, FRAME_SIZE)
+            frames.append(resized.astype(np.float32) / 255.0)
         idx += 1
 
     cap.release()

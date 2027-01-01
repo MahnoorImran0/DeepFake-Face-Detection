@@ -3,7 +3,6 @@
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  max-width: 32rem;
   width: 100%;
 }
 
@@ -57,15 +56,150 @@
   cursor: pointer;
 }
 
-.progressWrap {
+.tierGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+
+@media (max-width: 520px) {
+  .tierGrid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.tierCard {
   display: flex;
   flex-direction: column;
+  align-items: flex-start;
+  gap: 0.35rem;
+  text-align: left;
+  background: rgba(255, 255, 255, 0.02);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  padding: 0.8rem 0.95rem;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, transform 0.15s ease;
+}
+
+.tierCard:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.24);
+  background: var(--bg-button-hover);
+}
+
+.tierCardActive {
+  border-color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.tierCardLocked {
+  opacity: 0.85;
+}
+
+.tierTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 0.4rem;
+  width: 100%;
+}
+
+.tierName {
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.tierBadgeFree {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #e4e4e7;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.tierBadgePaid {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.14);
+  padding: 0.15rem 0.45rem;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.tierDesc {
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  line-height: 1.35;
+}
+
+.dropzoneActive {
+  border-color: var(--accent-blue);
+  background: rgba(56, 189, 248, 0.1);
+}
+
+.fileMeta {
+  color: var(--text-primary);
+  font-size: 0.85rem;
+}
+
+.videoPreviewWrap {
+  border-radius: 0.65rem;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: #020617;
+}
+
+.videoPreview {
+  display: block;
+  width: 100%;
+  max-height: 13rem;
+  object-fit: contain;
+}
+
+.progressPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.75rem;
+  padding: 1rem 1.1rem;
+}
+
+.progressHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.progressTitle {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.progressMeta {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--accent-blue);
+  font-variant-numeric: tabular-nums;
 }
 
 .progressBar {
   width: 100%;
-  height: 0.5rem;
+  height: 0.45rem;
   background: var(--bg-main);
   border: 1px solid var(--border-subtle);
   border-radius: 1rem;
@@ -74,8 +208,97 @@
 
 .progressFill {
   height: 100%;
+  background: linear-gradient(90deg, var(--accent-blue), #60a5fa, var(--accent-blue));
+  background-size: 200% 100%;
+  animation: shimmer 1.8s linear infinite;
+  transition: width 0.25s ease;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.stepList {
+  list-style: none;
+  margin: 0.25rem 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.stepItem {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  font-size: 0.82rem;
+  transition: opacity 0.2s ease;
+}
+
+.stepDone {
+  color: #4ade80;
+}
+
+.stepActive {
+  color: var(--text-primary);
+}
+
+.stepPending {
+  color: var(--text-secondary);
+  opacity: 0.45;
+}
+
+.stepIndicator {
+  width: 1.1rem;
+  height: 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 0.05rem;
+}
+
+.pulseDot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
   background: var(--accent-blue);
-  transition: width 0.2s ease;
+  box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7);
+  animation: pulse 1.4s ease-out infinite;
+}
+
+@keyframes pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.7);
+  }
+  70% {
+    box-shadow: 0 0 0 6px rgba(56, 189, 248, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(56, 189, 248, 0);
+  }
+}
+
+.stepContent {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.stepTitle {
+  font-weight: 600;
+}
+
+.stepDetail {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
 }
 
 .progressText,
@@ -116,7 +339,7 @@
   background: var(--accent-blue);
   color: #02131f;
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 15.5px;
   border: none;
   border-radius: 0.6rem;
   padding: 0.8rem 0;
@@ -133,6 +356,81 @@
   cursor: not-allowed;
 }
 
+.enginePill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: fit-content;
+  padding: 0.32rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+}
+
+.engineDot {
+  width: 0.48rem;
+  height: 0.48rem;
+  border-radius: 50%;
+}
+
+.engineDotGpu {
+  background: #4ade80;
+  box-shadow: 0 0 8px rgba(74, 222, 128, 0.7);
+}
+
+.engineDotWasm {
+  background: #fbbf24;
+}
+
+.sampleRow {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.sampleBtn {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  border-radius: 0.55rem;
+  padding: 0.42rem 0.85rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.sampleBtn:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.35);
+  background: var(--bg-button-hover);
+}
+
+.sampleBtn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .arrow {
   font-size: 1rem;
+}
+
+.cancelBtn {
+  margin-top: 0.25rem;
+  width: 100%;
+  background: rgba(248, 113, 113, 0.12);
+  color: #f87171;
+  border: 1px solid rgba(248, 113, 113, 0.35);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.cancelBtn:hover {
+  background: rgba(248, 113, 113, 0.22);
+  border-color: #f87171;
 }

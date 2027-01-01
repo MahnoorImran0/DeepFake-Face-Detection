@@ -30,7 +30,7 @@ export default function Contact() {
       </div>
 
       <p className={styles.finalText}>
-        ©2025 DeepFake Face Detection. All rights reserved.
+        ©2027 DeepFake Face Detection. All rights reserved.
       </p>
     </footer>
   );

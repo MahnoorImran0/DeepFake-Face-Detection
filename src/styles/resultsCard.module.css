@@ -1,11 +1,15 @@
 /* frontend/styles/resultsCard.module.css */
 .card {
   background: var(--bg-surface);
+  backdrop-filter: blur(16px);
   border: 1px solid var(--border-subtle);
-  border-radius: 1rem;
-  padding: 1.75rem;
-  max-width: 32rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 24px 60px rgba(0, 0, 0, 0.5);
+  border-radius: 1.15rem;
+  padding: 1.85rem;
   width: 100%;
+  box-sizing: border-box;
 }
 
 .header {
@@ -51,11 +55,39 @@
 
 .resultBanner {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  border-radius: 0.6rem;
+  flex-direction: column;
+  gap: 0.65rem;
+  border-radius: 0.65rem;
   padding: 1rem 1.25rem;
   margin-bottom: 1.25rem;
+}
+
+.resultTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.gaugeTrack {
+  width: 100%;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.8);
+  overflow: hidden;
+}
+
+.gaugeFill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.5s ease;
+}
+
+.gaugeReal {
+  background: linear-gradient(90deg, #22c55e, #4ade80);
+}
+
+.gaugeFake {
+  background: linear-gradient(90deg, #ef4444, #f87171);
 }
 
 .real {
@@ -131,4 +163,71 @@
   to {
     transform: rotate(360deg);
   }
+}
+
+.actionsRow {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.detectAgainBtn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  background: var(--accent-blue);
+  color: #02131f;
+  font-weight: 700;
+  font-size: 15.5px;
+  border: none;
+  border-radius: 0.6rem;
+  padding: 0.8rem 0;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease, transform 0.1s ease;
+}
+
+.detectAgainBtn:hover {
+  background: var(--accent-blue-dark);
+}
+
+.downloadBtn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--text-primary);
+  font-weight: 600;
+  font-size: 0.9rem;
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.6rem;
+  padding: 0.8rem 1.1rem;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.downloadBtn:hover {
+  border-color: var(--accent-blue);
+  background: var(--bg-button-hover);
+}
+
+@media (max-width: 520px) {
+  .card {
+    padding: 1.25rem;
+  }
+
+  .actionsRow {
+    flex-direction: column;
+  }
+
+  .grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.arrow {
+  font-size: 1rem;
 }

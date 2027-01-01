@@ -16,4 +16,6 @@ numpy
 requests
 pydantic
 python-multipart
+torch
+efficientnet_pytorch
 tensorflow

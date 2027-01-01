@@ -2,41 +2,49 @@
    styles/about.module.css
    ============================================================ */
 .outerBlock {
-  padding: 8rem 8rem 0 8rem;
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 6rem 2rem 2rem;
+  box-sizing: border-box;
 }
 
 .innerBlock {
-  padding: 2rem;
-  margin: 0 12rem 2rem 12rem;
-  color: white;
-  border-radius: 1rem;
-  box-shadow: 0 0 40px rgba(2, 132, 199, 0.15), inset 0 0 0 1px var(--border-subtle);
+  padding: 2.25rem;
+  margin: 0 0 2rem 0;
+  color: var(--text-primary);
+  background: var(--bg-surface);
+  backdrop-filter: blur(16px);
+  border: 1px solid var(--border-subtle);
+  border-radius: 1.15rem;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.06),
+    0 24px 60px rgba(0, 0, 0, 0.5);
 }
 
 .heading {
-  color: var(--accent-blue);
-  font-weight: bold;
-  font-size: 2.5rem;
-  text-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
-  margin-bottom: 0.5rem;
+  color: var(--text-primary);
+  font-weight: 800;
+  font-size: 38px;
+  letter-spacing: -0.03em;
+  margin-bottom: 0.75rem;
 }
 
 .para {
   color: var(--text-secondary);
-  font-size: 1rem;
+  font-size: 17px;
   line-height: 1.7;
 }
 
 .callout {
   width: fit-content;
-  padding: 0.5rem 0.75rem;
+  padding: 0.6rem 0.9rem;
   color: var(--text-secondary);
   font-style: oblique;
-  font-size: 1rem;
-  line-height: 1.7;
-  background-color: var(--bg-surface);
-  border-radius: 1rem;
-  box-shadow: 0 0 40px rgba(2, 132, 199, 0.15), inset 0 0 0 1px var(--border-subtle);
+  font-size: 17px;
+  line-height: 1.6;
+  background-color: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-subtle);
+  border-radius: 0.85rem;
   margin-bottom: 1rem;
 }
 
@@ -44,6 +52,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 1.25rem;
   margin: 1.5rem 0;
 }
 
@@ -56,7 +65,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 0 7rem;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  padding: 0 2rem;
   margin: 1.5rem 0;
 }
 
@@ -86,12 +97,13 @@
 }
 
 .uploadBtn {
-  padding: 0.75rem 1.5rem;
-  border-radius: 1rem;
+  padding: 0.8rem 1.5rem;
+  border-radius: 0.85rem;
   background-color: var(--accent-blue-dark);
   border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
-  font-size: 1.1rem;
+  color: #09090b;
+  font-weight: 700;
+  font-size: 15.5px;
   cursor: pointer;
   transition: all 0.25s ease;
 }

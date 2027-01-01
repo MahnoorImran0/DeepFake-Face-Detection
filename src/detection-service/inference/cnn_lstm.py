@@ -1,4 +1,4 @@
-"""Keras CNN-LSTM architecture + custom objects for model.keras loading."""
+"""Keras EfficientNet-B4 video architecture + custom objects for model.keras loading."""
 
 from __future__ import annotations
 
@@ -6,34 +6,24 @@ CUSTOM_OBJECTS: dict = {}
 
 
 def build_model():
-    from tensorflow.keras.applications import InceptionV3
-    from tensorflow.keras.layers import (
-        Bidirectional,
-        Dense,
-        Dropout,
-        GlobalAveragePooling2D,
-        Input,
-        LSTM,
-        TimeDistributed,
-    )
-    from tensorflow.keras.models import Sequential
+    import tensorflow as tf
 
-    inception = InceptionV3(
+    base = tf.keras.applications.EfficientNetB4(
         include_top=False,
         weights=None,
-        input_shape=(224, 224, 3),
+        input_shape=(256, 256, 3),
+        pooling="avg",
     )
 
-    model = Sequential(
-        [
-            Input(shape=(30, 224, 224, 3), name="input_layer_2"),
-            TimeDistributed(inception, name="time_distributed"),
-            TimeDistributed(GlobalAveragePooling2D(), name="time_distributed_1"),
-            Bidirectional(LSTM(128, return_sequences=False), name="bidirectional"),
-            Dropout(0.5, name="dropout"),
-            Dense(64, activation="relu", name="dense"),
-            Dropout(0.5, name="dropout_1"),
-            Dense(1, activation="sigmoid", name="dense_1"),
-        ]
-    )
-    return model
+    def strip_preproc(layer):
+        if layer.name in ("rescaling", "normalization"):
+            return tf.keras.layers.Identity(name=layer.name)
+        return layer.__class__.from_config(layer.get_config())
+
+    backbone = tf.keras.models.clone_model(base, clone_function=strip_preproc)
+    x = backbone.output
+    logits = tf.keras.layers.Dense(2, name="fc")(x)
+    probs = tf.keras.layers.Activation("softmax", name="probs")(logits)
+    fake_prob = tf.keras.layers.Dense(1, use_bias=False, name="fake_prob_select")(probs)
+    frame_model = tf.keras.Model(inputs=backbone.input, outputs=fake_prob, name="effnet_b4_frame")
+    return frame_model

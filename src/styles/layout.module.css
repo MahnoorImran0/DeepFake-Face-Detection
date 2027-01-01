@@ -2,7 +2,10 @@
    styles/layout.module.css
    ============================================================ */
 .background {
-  background: radial-gradient(circle at top, var(--bg-main), #000000 70%);
+  background:
+    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(255, 255, 255, 0.06), transparent),
+    radial-gradient(circle at top, #0b0d13, #040507 75%);
   min-height: 100vh;
-  padding-bottom: 3rem;
+  display: flex;
+  flex-direction: column;
 }

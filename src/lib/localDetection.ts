@@ -42,30 +42,134 @@ export interface LocalDetectionResult {
   videoMetadata?: VideoMetadata;
 }
 
-const STORAGE_KEY = "deepfake-local-detections";
+const STORAGE_KEY_PREFIX = "deepfake-local-detections";
+const SCOPE_KEY = "deepfake-active-user-scope";
+
+let currentUserScope: string | null = null;
+
+export function setLocalDetectionUserScope(userId: string | null) {
+  currentUserScope = userId;
+  if (typeof window !== "undefined") {
+    try {
+      if (userId) {
+        sessionStorage.setItem(SCOPE_KEY, userId);
+      } else {
+        sessionStorage.removeItem(SCOPE_KEY);
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+}
+
+function getStorageKey(): string {
+  if (typeof window === "undefined") return `${STORAGE_KEY_PREFIX}-anon`;
+  const scope =
+    currentUserScope ||
+    (() => {
+      try {
+        return sessionStorage.getItem(SCOPE_KEY);
+      } catch {
+        return null;
+      }
+    })();
+  return scope ? `${STORAGE_KEY_PREFIX}-${scope}` : `${STORAGE_KEY_PREFIX}-anon`;
+}
 
 export function getLocalDetections(): LocalDetectionResult[] {
   if (typeof window === "undefined") return [];
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(getStorageKey());
     return raw ? JSON.parse(raw) : [];
   } catch {
     return [];
   }
 }
 
+const LATEST_SESSION_KEY = "deepfake-latest-detection";
+
 export function getLocalDetection(id: string): LocalDetectionResult | null {
-  return getLocalDetections().find((d) => d.id === id) ?? null;
+  const fromLocal = getLocalDetections().find((d) => d.id === id);
+  if (fromLocal) return fromLocal;
+  if (typeof window !== "undefined") {
+    try {
+      const raw = sessionStorage.getItem(LATEST_SESSION_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw) as LocalDetectionResult;
+        if (parsed.id === id) return parsed;
+      }
+    } catch {
+      // Ignore storage errors
+    }
+  }
+  return null;
 }
 
 export function saveLocalDetection(result: LocalDetectionResult) {
+  if (typeof window !== "undefined") {
+    try {
+      sessionStorage.setItem(LATEST_SESSION_KEY, JSON.stringify(result));
+    } catch {
+      // Ignore sessionStorage quota errors
+    }
+  }
+
+  const key = getStorageKey();
   const existing = getLocalDetections();
-  localStorage.setItem(STORAGE_KEY, JSON.stringify([result, ...existing]));
+  const updated = [result, ...existing];
+
+  try {
+    localStorage.setItem(key, JSON.stringify(updated));
+    return;
+  } catch {
+    // Free legacy unscoped key if present
+    try {
+      localStorage.removeItem(STORAGE_KEY_PREFIX);
+    } catch {
+      // Ignore
+    }
+
+    // Strip heavy base64 thumbnails from older entries first, keeping the newest entry intact
+    const compacted = updated.map((item, idx) =>
+      idx === 0 || !item.frameResults
+        ? item
+        : {
+            ...item,
+            frameResults: item.frameResults.map((f) => ({
+              ...f,
+              thumbnailBase64: undefined,
+            })),
+          }
+    );
+
+    for (let limit = compacted.length; limit >= 1; limit--) {
+      try {
+        localStorage.setItem(key, JSON.stringify(compacted.slice(0, limit)));
+        return;
+      } catch {
+        // Trim oldest entry and retry
+      }
+    }
+
+    // Last resort: save newest result without thumbnails so history entry still appears
+    try {
+      const slim: LocalDetectionResult = {
+        ...result,
+        frameResults: result.frameResults?.map((f) => ({
+          ...f,
+          thumbnailBase64: undefined,
+        })),
+      };
+      localStorage.setItem(key, JSON.stringify([slim]));
+    } catch {
+      // sessionStorage still holds the full result for immediate viewing
+    }
+  }
 }
 
 export function deleteLocalDetection(id: string) {
   const filtered = getLocalDetections().filter((d) => d.id !== id);
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(filtered));
+  localStorage.setItem(getStorageKey(), JSON.stringify(filtered));
 }
 
 export async function reportDetectionMetadata(result: LocalDetectionResult) {

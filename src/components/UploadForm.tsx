@@ -1,11 +1,17 @@
 
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import BuyModelButton from "@/components/BuyModelButton";
+import { getModelDisplayName } from "@/lib/modelNames";
 import { analyzeVideoWithModel } from "@/lib/modelDetection";
-import { reportDetectionMetadata, saveLocalDetection } from "@/lib/localDetection";
+import { preloadSplitInferenceModels } from "@/lib/splitInference";
+import {
+  reportDetectionMetadata,
+  saveLocalDetection,
+  setLocalDetectionUserScope,
+} from "@/lib/localDetection";
 import { safeJson } from "@/lib/safeJson";
 import styles from "@/styles/uploadForm.module.css";
 
@@ -16,13 +22,34 @@ interface ModelInfo {
   hasAccess: boolean;
 }
 
-const loadingMessages = [
-  "Preparing your video for analysis...",
-  "Extracting important video frames...",
-  "Running deepfake detection...",
-  "Analysing visual patterns...",
-  "Checking video frames for manipulation...",
-  "Finalising detection results...",
+const TIER_TAGS: Record<string, string> = {
+  "v1.0": "Quick Verdict",
+  "v2.0": "30-Frame Crops",
+  "v3.0": "Grad-CAM++ XAI",
+  "v4.0": "Priority Pro",
+};
+
+const pipelineSteps = [
+  {
+    title: "Video Ingestion",
+    detail: "Validating media stream & preparing local buffer",
+    minProgress: 0,
+  },
+  {
+    title: "Frame Sampling",
+    detail: "Extracting 30 representative keyframes (256×256)",
+    minProgress: 20,
+  },
+  {
+    title: "Neural Analysis",
+    detail: "Evaluating facial artifacts & temporal consistency",
+    minProgress: 45,
+  },
+  {
+    title: "Result Aggregation",
+    detail: "Computing confidence score & frame-level report",
+    minProgress: 85,
+  },
 ];
 
 export default function UploadForm() {
@@ -33,9 +60,45 @@ export default function UploadForm() {
   const [progress, setProgress] = useState(0);
   const [stage, setStage] = useState<"idle" | "processing" | "error">("idle");
   const [error, setError] = useState("");
-  const [loadingMessageIndex, setLoadingMessageIndex] = useState(0);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const [dragOver, setDragOver] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [gpuReady, setGpuReady] = useState<boolean | null>(null);
+  const abortRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
+    const gpu =
+      typeof navigator !== "undefined"
+        ? (navigator as Navigator & { gpu?: { requestAdapter: () => Promise<unknown> } }).gpu
+        : undefined;
+    if (!gpu) {
+      setGpuReady(false);
+      return;
+    }
+    gpu
+      .requestAdapter()
+      .then((adapter) => setGpuReady(Boolean(adapter)))
+      .catch(() => setGpuReady(false));
+  }, []);
+
+  useEffect(() => {
+    if (!file) {
+      setPreviewUrl(null);
+      return;
+    }
+    const url = URL.createObjectURL(file);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  useEffect(() => {
+    preloadSplitInferenceModels();
+
+    fetch("/api/auth/me", { cache: "no-store" })
+      .then((res) => (res.ok ? safeJson(res) : null))
+      .then((data) => setLocalDetectionUserScope(data?.user?.id ?? null))
+      .catch(() => {});
+
     fetch("/api/models")
       .then((res) => (res.ok ? safeJson(res) : { models: [] }))
       .then((data) => {
@@ -51,13 +114,11 @@ export default function UploadForm() {
   useEffect(() => {
     if (stage !== "processing") return;
 
-    const interval = setInterval(() => {
-      setLoadingMessageIndex(
-        (previous) => (previous + 1) % loadingMessages.length
-      );
-    }, 2500);
+    const timer = setInterval(() => {
+      setElapsedSec((prev) => prev + 1);
+    }, 1000);
 
-    return () => clearInterval(interval);
+    return () => clearInterval(timer);
   }, [stage]);
 
   const selectedModel = models.find((m) => m.version === modelVersion);
@@ -66,6 +127,49 @@ export default function UploadForm() {
     const selected = e.target.files?.[0] ?? null;
     setFile(selected);
     setError("");
+  };
+
+  const handleDrop = (e: React.DragEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    setDragOver(false);
+    if (stage === "processing") return;
+    const dropped = e.dataTransfer.files?.[0] ?? null;
+    if (dropped) {
+      setFile(dropped);
+      setError("");
+    }
+  };
+
+  const runAnalysis = async (targetFile: File, targetVersion: string) => {
+    setError("");
+    setElapsedSec(0);
+    setStage("processing");
+    setProgress(0);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      const result = await analyzeVideoWithModel(
+        targetFile,
+        targetVersion,
+        setProgress,
+        controller.signal
+      );
+      saveLocalDetection(result);
+      await reportDetectionMetadata(result);
+      router.push(`/dashboard/${result.id}`);
+    } catch (err: unknown) {
+      if (err instanceof DOMException && err.name === "AbortError") {
+        setStage("idle");
+        setProgress(0);
+        return;
+      }
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+      setStage("error");
+    } finally {
+      abortRef.current = null;
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -81,78 +185,159 @@ export default function UploadForm() {
       return;
     }
 
-    setError("");
-    setLoadingMessageIndex(0);
-    setStage("processing");
-    setProgress(0);
+    await runAnalysis(file, modelVersion);
+  };
 
+  const handleTrySample = async () => {
+    if (stage === "processing") return;
+    setError("");
     try {
-      const result = await analyzeVideoWithModel(file, modelVersion, setProgress);
-      saveLocalDetection(result);
-      await reportDetectionMetadata(result);
-      router.push(`/dashboard/${result.id}`);
+      const res = await fetch("/assets/052_108.mp4");
+      if (!res.ok) throw new Error("Sample video not found.");
+      const blob = await res.blob();
+      const sampleFile = new File([blob], "052_108.mp4", { type: "video/mp4" });
+      setFile(sampleFile);
+      setModelVersion("v3.0");
+      await runAnalysis(sampleFile, "v3.0");
     } catch (err: unknown) {
-      setError(err instanceof Error ? err.message : "Something went wrong.");
-      setStage("error");
+      setError(err instanceof Error ? err.message : "Could not load sample video.");
     }
+  };
+
+  const handleCancel = () => {
+    abortRef.current?.abort();
   };
 
   return (
     <form className={styles.form} onSubmit={handleSubmit}>
+      <div className={styles.enginePill}>
+        <span
+          className={`${styles.engineDot} ${
+            gpuReady ? styles.engineDotGpu : styles.engineDotWasm
+          }`}
+        />
+        <span>
+          {gpuReady === null
+            ? "Initializing Split-Inference Engine..."
+            : gpuReady
+              ? "WebGPU Active · Split-Inference Privacy Mode"
+              : "WASM Edge Active · Split-Inference Privacy Mode"}
+        </span>
+      </div>
+
       <p className={styles.statusText}>
-        Your video is analyzed on your computer by the local Python detection service.
-        It is not uploaded to any cloud server. Results stay in your browser only.
+        Your video stays in your browser. Only intermediate feature tensors are
+        evaluated in memory—raw frames are never uploaded.
       </p>
 
       <div className={styles.field}>
-        <label className={styles.label} htmlFor="model">
-          Model Version
-        </label>
+        <span className={styles.label}>Select Model Tier</span>
 
-        <select
-          id="model"
-          className={styles.select}
-          value={modelVersion}
-          onChange={(e) => setModelVersion(e.target.value)}
-          disabled={stage === "processing"}
-        >
-          {models.map((m) => (
-            <option key={m.version} value={m.version}>
-              {m.version}
-              {m.price === 0 ? " (Free)" : ` ($${m.price})`}
-              {!m.hasAccess ? " — Locked" : ""}
-            </option>
-          ))}
-        </select>
-
-        {selectedModel?.description && (
-          <p className={styles.statusText}>{selectedModel.description}</p>
-        )}
+        <div className={styles.tierGrid}>
+          {models.map((m) => {
+            const isSelected = m.version === modelVersion;
+            const tag = TIER_TAGS[m.version];
+            return (
+              <button
+                key={m.version}
+                type="button"
+                disabled={stage === "processing"}
+                onClick={() => setModelVersion(m.version)}
+                className={`${styles.tierCard} ${
+                  isSelected ? styles.tierCardActive : ""
+                } ${!m.hasAccess ? styles.tierCardLocked : ""}`}
+              >
+                <div className={styles.tierTop}>
+                  <span className={styles.tierName}>
+                    {getModelDisplayName(m.version)}
+                  </span>
+                  {!m.hasAccess ? (
+                    <span className={styles.tierBadgePaid}>
+                      ${m.price} · Paid tier
+                    </span>
+                  ) : tag ? (
+                    <span className={styles.tierBadgeFree}>{tag}</span>
+                  ) : null}
+                </div>
+                {m.description && (
+                  <span className={styles.tierDesc}>{m.description}</span>
+                )}
+              </button>
+            );
+          })}
+        </div>
 
         {selectedModel && !selectedModel.hasAccess && (
-          <div style={{ marginTop: "12px" }}>
+          <div style={{ marginTop: "10px" }}>
             <BuyModelButton modelVersion={selectedModel.version} />
           </div>
         )}
       </div>
 
-      <div className={styles.dropzone}>
+      <div
+        className={`${styles.dropzone} ${dragOver ? styles.dropzoneActive : ""}`}
+        onDragOver={(e) => {
+          e.preventDefault();
+          if (stage !== "processing") setDragOver(true);
+        }}
+        onDragLeave={() => setDragOver(false)}
+        onDrop={handleDrop}
+      >
         <input
           id="file"
           type="file"
-          accept="video/mp4,video/quicktime,video/x-msvideo"
+          accept="video/*"
           onChange={handleFileChange}
           disabled={stage === "processing"}
           className={styles.fileInput}
         />
 
         <label htmlFor="file" className={styles.dropzoneLabel}>
-          {file ? file.name : "Click to choose a video file (MP4, MOV, AVI — max 100MB)"}
+          {file ? (
+            <span className={styles.fileMeta}>
+              <strong>{file.name}</strong> · {(file.size / (1024 * 1024)).toFixed(2)} MB
+            </span>
+          ) : (
+            "Drag & drop a video here, or click to browse (MP4, MOV, AVI — max 100MB)"
+          )}
         </label>
       </div>
 
+      <div className={styles.sampleRow}>
+        <button
+          type="button"
+          onClick={handleTrySample}
+          disabled={stage === "processing"}
+          className={styles.sampleBtn}
+        >
+          Try Sample Video (052_108.mp4 · Vision)
+        </button>
+      </div>
+
+      {previewUrl && (
+        <div className={styles.videoPreviewWrap}>
+          <video
+            src={previewUrl}
+            controls
+            muted
+            playsInline
+            className={styles.videoPreview}
+          />
+        </div>
+      )}
+
       {stage === "processing" && (
-        <div className={styles.progressWrap}>
+        <div className={styles.progressPanel}>
+          <div className={styles.progressHeader}>
+            <span className={styles.progressTitle}>
+              <span className={styles.spinner} />
+              Local AI Pipeline Active
+            </span>
+            <span className={styles.progressMeta}>
+              {progress}% · {elapsedSec}s elapsed
+            </span>
+          </div>
+
           <div className={styles.progressBar}>
             <div
               className={styles.progressFill}
@@ -160,10 +345,44 @@ export default function UploadForm() {
             />
           </div>
 
-          <p className={styles.statusText}>
-            <span className={styles.spinner} />
-            {loadingMessages[loadingMessageIndex]} {progress}%
-          </p>
+          <ul className={styles.stepList}>
+            {pipelineSteps.map((step, index) => {
+              const nextMin = pipelineSteps[index + 1]?.minProgress ?? 101;
+              const isDone = progress >= nextMin;
+              const isActive = !isDone && progress >= step.minProgress;
+
+              return (
+                <li
+                  key={step.title}
+                  className={`${styles.stepItem} ${
+                    isDone
+                      ? styles.stepDone
+                      : isActive
+                        ? styles.stepActive
+                        : styles.stepPending
+                  }`}
+                >
+                  <span className={styles.stepIndicator}>
+                    {isDone ? "✓" : isActive ? <span className={styles.pulseDot} /> : "○"}
+                  </span>
+                  <div className={styles.stepContent}>
+                    <span className={styles.stepTitle}>{step.title}</span>
+                    {isActive && (
+                      <span className={styles.stepDetail}>{step.detail}</span>
+                    )}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          <button
+            type="button"
+            onClick={handleCancel}
+            className={styles.cancelBtn}
+          >
+            Cancel Analysis
+          </button>
         </div>
       )}
 

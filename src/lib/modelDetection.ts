@@ -5,12 +5,24 @@ import type {
   VideoMetadata,
 } from "@/lib/localDetection";
 import { safeJson } from "@/lib/safeJson";
+import { analyzeVideoSplitInference } from "@/lib/splitInference";
 
 export async function analyzeVideoWithModel(
   file: File,
   modelVersion: string,
-  onProgress: (pct: number) => void
+  onProgress: (pct: number) => void,
+  signal?: AbortSignal
 ): Promise<LocalDetectionResult> {
+  // Primary privacy-preserving path: split inference (video stays in browser, only features sent)
+  try {
+    return await analyzeVideoSplitInference(file, modelVersion, onProgress, signal);
+  } catch (splitErr) {
+    if (splitErr instanceof DOMException && splitErr.name === "AbortError") {
+      throw splitErr;
+    }
+    console.warn("[SplitInference] Falling back to local upload:", splitErr);
+  }
+
   onProgress(10);
 
   const formData = new FormData();
@@ -24,6 +36,7 @@ export async function analyzeVideoWithModel(
     res = await fetch("/api/detect/upload", {
       method: "POST",
       body: formData,
+      signal,
     });
   } catch (err) {
     const msg = err instanceof Error ? err.message : "Network error";
