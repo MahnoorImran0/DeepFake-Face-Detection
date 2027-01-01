@@ -1,131 +1,102 @@
 # DeepFake Face Detection
 
-AI-powered deepfake detection system built with **Next.js 16 (App Router)**,
-TypeScript, CSS Modules, Mongoose/MongoDB, Nodemailer, and ImageKit.
+AI-powered deepfake video detection platform built with **Next.js 15 (App Router)**, **TypeScript**, **Prisma (PostgreSQL)**, **ONNX Runtime Web (WebGPU/WASM)**, and a **Python FastAPI + PyTorch (`EfficientNet-B4`)** inference service with **Grad-CAM++** explainability.
+
+---
+
+## Key Features
+
+- **Privacy-First Split Inference:**
+  - The browser extracts 30 facial frames (`1.3×` square crops at `256×256` RGB `[0, 1]`), runs `public/models/client_encoder.onnx` (`1.07 MB`) locally via WebGPU/WASM, and sends only compressed `float16` intermediate feature tensors to the server.
+  - Raw videos and face images never leave the user's device, and server inference runs strictly in RAM with zero disk writes.
+- **Model Tiers:**
+  - **Core (`v1.0`):** Overall verdict, confidence score, processing time, and summary.
+  - **Plus (`v2.0`):** 30-frame classification, confidence timeline, and local face-crop previews.
+  - **Vision (`v3.0`):** Full frame-level analysis with **Grad-CAM++** Inferno heatmaps and automated facial region bounding boxes.
+  - **Ultra (`v4.0`):** Paid tier (Stripe Checkout + webhook unlock).
+- **Forensic PDF Reports:** Export a formatted `.pdf` report with verdict, metrics, and top flagged frames.
+- **Authentication & Privacy:** Email/password auth with verification, **Google OAuth**, and per-user isolated browser history.
 
 ---
 
 ## Project Structure
 
-```
-deepfake-detection/
+```text
+├── .github/workflows/ci.yml        # GitHub Actions CI (Next.js + Python service)
+├── prisma/
+│   ├── schema.prisma               # PostgreSQL schema (User, Admin, ModelVersion, Purchase, DetectionHistory)
+│   └── seed.ts                     # Seeds Core, Plus, Vision, Ultra & admin account
 ├── public/
-│   └── assets/                      ← static images & videos
-│
-├── src/
-│   ├── app/                         ← Next.js App Router
-│   │   ├── globals.css
-│   │   ├── layout.tsx               ← root layout
-│   │   ├── page.tsx                 ← / (home)
-│   │   ├── about/page.tsx
-│   │   ├── upload/page.tsx
-│   │   ├── privacyPolicy/page.tsx
-│   │   │
-│   │   └── api/                     ← REST API routes (backend)
-│   │       ├── auth/
-│   │       │   ├── signup/          POST  – register + send verify email
-│   │       │   ├── login/           POST  – authenticate, set cookie
-│   │       │   ├── logout/          POST  – clear cookie
-│   │       │   ├── me/              GET   – current user profile
-│   │       │   ├── verify-email/    POST  – consume email verify token
-│   │       │   ├── forgot-password/ POST  – send reset email
-│   │       │   └── reset-password/  POST  – set new password via token
-│   │       │
-│   │       └── imagekit-auth/       GET   – signed upload token (auth required)
-│   │
-│   ├── models/
-│   │   └── User.ts                  ← Mongoose User schema
-│   │
-│   ├── lib/
-│   │   ├── dbConnect.ts             ← singleton MongoDB connection
-│   │   ├── jwt.ts                   ← sign / verify JWT (Web Crypto)
-│   │   ├── getAuthUser.ts           ← extract user from cookie
-│   │   └── apiResponse.ts           ← success / error response helpers
-│   │
-│   ├── helpers/
-│   │   └── mailer.ts                ← Nodemailer email sender
-│   │
-│   ├── components/                  ← UI components
-│   │   ├── Header.tsx
-│   │   ├── Contact.tsx
-│   │   ├── Home.tsx
-│   │   ├── About.tsx
-│   │   ├── Upload.tsx
-│   │   ├── PrivacyPolicy.tsx
-│   │   └── ImageKitProvider.tsx
-│   │
-│   └── styles/                      ← CSS Modules
-│
-├── .env.example                     ← copy to .env.local
-├── next.config.js
-├── tsconfig.json
-└── package.json
+│   ├── assets/                     # Demo videos & static media
+│   └── models/client_encoder.onnx  # Client-side early feature encoder (blocks 0..9)
+└── src/
+    ├── app/                        # Next.js App Router pages & API routes
+    ├── components/                 # UI components (Auth, Home, UploadForm, ResultsCard, FrameAnalysisPanel, etc.)
+    ├── lib/                        # Split inference, Prisma client, JWT, Google OAuth, PDF/history helpers
+    ├── styles/                     # CSS Modules (Obsidian & Platinum theme)
+    └── detection-service/          # Python FastAPI service (EfficientNet-B4 tail + Grad-CAM++)
+        ├── main.py
+        ├── routers/predict.py      # /predict/features & /predict/upload
+        ├── inference/pytorch_runner.py
+        └── models/v1.0..v3.0/model.pt
 ```
 
 ---
 
-## API Reference
+## Local Development
 
-All endpoints return `{ success, message, data? }`.
+### 1. Environment Variables (`.env`)
 
-### Auth
+```env
+DATABASE_URL="postgresql://..."
+JWT_SECRET="your-secret-at-least-32-characters-long"
+NEXT_PUBLIC_APP_URL="http://localhost:3000"
+DOMAIN="http://localhost:3000"
+DETECTION_SERVICE_URL="http://127.0.0.1:8000"
 
-| Method | Endpoint | Body | Description |
-|--------|----------|------|-------------|
-| POST | `/api/auth/signup` | `{ username, email, password }` | Register; sends verification email |
-| POST | `/api/auth/login` | `{ email, password }` | Login; sets `token` HTTP-only cookie |
-| POST | `/api/auth/logout` | — | Clears the auth cookie |
-| GET  | `/api/auth/me` | — | Returns current user (requires cookie) |
-| POST | `/api/auth/verify-email` | `{ token }` | Marks email as verified |
-| POST | `/api/auth/forgot-password` | `{ email }` | Sends password reset email |
-| POST | `/api/auth/reset-password` | `{ token, newPassword }` | Resets the password |
+# SMTP (Email verification & password reset)
+SMTP_HOST="smtp.gmail.com"
+SMTP_PORT="587"
+SMTP_SECURE="false"
+SMTP_USER="your-email@gmail.com"
+SMTP_PASS="your-app-password"
 
-### Upload
+# Google OAuth (optional)
+GOOGLE_CLIENT_ID="your-client-id.apps.googleusercontent.com"
+GOOGLE_CLIENT_SECRET="your-client-secret"
+```
 
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| GET | `/api/imagekit-auth` | Returns signed token for ImageKit upload (auth required) |
+### 2. Setup & Run
 
----
-
-## Getting Started
-
-### 1. Install dependencies
-
-```bash
+```powershell
+# Install Node.js dependencies
 npm install
+
+# Generate Prisma client, push schema to PostgreSQL, and seed models
+npx prisma generate
+npx prisma db push
+npm run db:seed
+
+# Install Python detection service dependencies
+.\scripts\install-detection-deps.ps1
 ```
 
-### 2. Configure environment variables
+Run both services in separate terminals:
 
-```bash
-cp .env.example .env.local
-```
+```powershell
+# Terminal 1 — Python Detection Service (http://127.0.0.1:8000)
+npm run detection-service
 
-Fill in all values (see table below).
-
-| Variable | Description |
-|----------|-------------|
-| `MONGODB_URI` | MongoDB Atlas connection string |
-| `TOKEN_SECRET` | Long random string for JWT signing |
-| `DOMAIN` | App URL for email links (e.g. `http://localhost:3000`) |
-| `SMTP_HOST` | SMTP server host |
-| `SMTP_PORT` | SMTP port (usually 587) |
-| `SMTP_SECURE` | `true` for port 465, `false` otherwise |
-| `SMTP_USER` | SMTP username / sender email |
-| `SMTP_PASS` | SMTP password or app password |
-| `NEXT_PUBLIC_IMAGEKIT_URL_ENDPOINT` | ImageKit URL endpoint |
-| `NEXT_PUBLIC_IMAGEKIT_PUBLIC_KEY` | ImageKit public key |
-| `IMAGEKIT_PRIVATE_KEY` | ImageKit private key |
-
-### 3. Add static assets
-
-Place images and videos in `public/assets/`.
-
-### 4. Run the dev server
-
-```bash
+# Terminal 2 — Next.js App (http://localhost:3000)
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+---
+
+## Deployment
+
+- **Frontend & API (Vercel):** Connect your GitHub repo (`main` branch), attach **Neon Postgres** in Vercel Storage, and configure `JWT_SECRET`, `DATABASE_URL`, `DETECTION_SERVICE_URL`, `NEXT_PUBLIC_APP_URL`, `DOMAIN`, `SMTP_*`, and `GOOGLE_*`.
+- **Detection Service (Railway / Render / HF Spaces):** Deploy `src/detection-service` with:
+  ```bash
+  uvicorn main:app --host 0.0.0.0 --port $PORT
+  ```
