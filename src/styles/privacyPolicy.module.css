@@ -81,6 +81,13 @@
 }
 
 @media (max-width: 1024px) {
-  .wrapper { padding-left: 1.5rem; padding-right: 1.5rem; }
-  .card    { margin: 0 0 2rem 0; }
+  .wrapper { padding: 5.5rem 1.25rem 1.5rem; }
+  .card    { margin: 0 0 1.5rem 0; padding: 1.35rem; }
+}
+
+@media (max-width: 640px) {
+  .heading { font-size: 26px; }
+  .sectionHeading { font-size: 20px; }
+  .lead, .para, .list { font-size: 15px; }
+  .list { margin-left: 1.25rem; }
 }

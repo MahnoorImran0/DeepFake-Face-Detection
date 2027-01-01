@@ -218,3 +218,20 @@
   text-align: center;
   padding: 2rem 0;
 }
+
+@media (max-width: 640px) {
+  .statsBar {
+    gap: 0.45rem;
+  }
+  .statCard {
+    padding: 0.5rem 0.65rem;
+  }
+  .statValue {
+    font-size: 1rem;
+  }
+  .table th,
+  .table td {
+    padding: 0.6rem 0.55rem;
+    font-size: 0.8rem;
+  }
+}

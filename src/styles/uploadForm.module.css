@@ -412,6 +412,19 @@
   cursor: not-allowed;
 }
 
+@media (max-width: 640px) {
+  .dropzone {
+    padding: 1.1rem;
+  }
+  .enginePill {
+    font-size: 0.72rem;
+  }
+  .sampleBtn {
+    width: 100%;
+    text-align: center;
+  }
+}
+
 .arrow {
   font-size: 1rem;
 }

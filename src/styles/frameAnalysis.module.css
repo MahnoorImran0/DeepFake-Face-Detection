@@ -275,7 +275,21 @@
 }
 
 @media (max-width: 720px) {
+  .panel {
+    padding: 1.2rem;
+  }
   .detail {
     grid-template-columns: 1fr;
   }
+  .preview {
+    aspect-ratio: 1 / 1;
+  }
+  .timeline {
+    gap: 1px;
+    padding: 0.25rem;
+  }
+  .frameChip {
+    width: 3.85rem;
+  }
+}
 }

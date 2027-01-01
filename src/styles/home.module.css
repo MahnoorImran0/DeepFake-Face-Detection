@@ -361,13 +361,32 @@
 }
 
 @media (max-width: 768px) {
-  .heading  { font-size: 2rem; }
-  .heading2 { font-size: 1.5rem; }
-  .heading3 { font-size: 1.5rem; }
-  .para1, .para2, .info3 { font-size: 1rem; }
+  .heading  { font-size: 28px; }
+  .heading2 { font-size: 22px; }
+  .heading3 { font-size: 22px; }
+  .featureSectionHeading { font-size: 22px; }
+  .para1, .para2, .info3 { font-size: 15.5px; }
 
   .content {
-    padding-left: 1.5rem;
-    padding-right: 1.5rem;
+    padding: 5.25rem 1.15rem 2rem;
+  }
+
+  .block1 {
+    gap: 1.5rem;
+  }
+
+  .video1,
+  .video2 {
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .video2 {
+    aspect-ratio: 16 / 9;
+  }
+
+  .featureCard {
+    padding: 1.25rem;
   }
 }

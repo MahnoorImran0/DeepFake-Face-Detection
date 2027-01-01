@@ -120,8 +120,14 @@
 
 /* Responsive */
 @media (max-width: 1024px) {
-  .outerBlock  { padding: 6rem 2rem 0 2rem; }
-  .innerBlock  { margin: 0 1rem 2rem 1rem; }
-  .imageRow    { flex-wrap: wrap; gap: 1rem; }
-  .pillarsRow  { padding: 0 1rem; }
+  .outerBlock  { padding: 5.5rem 1.25rem 1.5rem; }
+  .innerBlock  { margin: 0 0 1.5rem 0; padding: 1.35rem; }
+  .imageRow    { flex-wrap: wrap; gap: 1rem; justify-content: center; }
+  .pillarsRow  { padding: 0; justify-content: center; }
+}
+
+@media (max-width: 640px) {
+  .heading { font-size: 26px; }
+  .para, .callout { font-size: 15px; }
+  .roundedImg { width: 100%; height: auto; }
 }
